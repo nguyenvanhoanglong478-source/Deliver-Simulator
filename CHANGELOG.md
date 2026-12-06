@@ -5,6 +5,10 @@
 ## Tiếng Việt
 
 ### Các thay đổi gần nhất
+- **Chuyển đổi Asset Pixel Mã nguồn mở (CC0 / MIT)**:
+  - Thay mô hình xe máy (`src/bike.png`) và mô hình nhân vật lái xe ngồi trên yên (`src/rider.png` + lớp `build.py` nhúng `__RIDER__`) bằng bộ sprite **CC0 1.0** đồng bộ tỷ lệ trên OpenGameArt (*Motocross Trial Motorcycle Dirtbike* & *Simple 2D Human Paperdoll Ragdoll Rider Character*), phối đồng phục áo xanh shipper và túi hàng gắn đuôi xe.
+  - Thay avatar chân dung tài xế trên HUD và trang Hồ sơ (`avatarHTML` trong `src/icons.js`) bằng chân dung **DiceBear Pixel Art (CC0 1.0)** 16x16 đổi màu mũ theo cài đặt tài xế.
+  - Thay toàn bộ bộ icon giao diện (`ICONS` trong `src/icons.js`) sang bộ **Pixelarticons (MIT License)** lưới 24x24 kèm icon cây xăng 2px đồng bộ, cập nhật CSS tương phản sáng/tối cho nút và bảng điểm, bổ sung ghi công giấy phép vào `README.md`.
 - **Thiết kế lại Giao diện Pixel Arcade & Vẽ lại Mô hình Xe máy**:
   - Vẽ lại hoàn toàn mẫu xe máy pixel art 16-bit (`src/bike.png`, 284×194, tối ưu còn ~4.4 KB) theo dáng xe số Việt Nam, kết hợp cụm nhân vật modular: tài xế đội mũ bảo hiểm theo màu đã chọn, túi giữ nhiệt/thùng hàng hiện trực tiếp trên baga sau theo nâng cấp, đèn pha ban đêm và khói bô khi chạy.
   - Nâng cấp ảnh đại diện tài xế lên lưới 16×16 chi tiết hơn cùng bộ icon pixel mới cho bảo hiểm, tốc độ, nghỉ dưỡng và các tab.
@@ -70,6 +74,10 @@
 ## English
 
 ### Recent Changes
+- **Open-Source Pixel Art & Icon Asset Migration (CC0 / MIT)**:
+  - Replaced the motorbike (`src/bike.png`) and seated rider character (`src/rider.png`, embedded via `__RIDER__` in `build.py`) with scale-matched **CC0 1.0** OpenGameArt assets (*Motocross Trial Motorcycle Dirtbike* and *Simple 2D Human Paperdoll Ragdoll Rider Character*), fitted with the green delivery jacket and rear cargo bag.
+  - Replaced the HUD and profile portrait (`avatarHTML` in `src/icons.js`) with a **DiceBear Pixel Art (CC0 1.0)** 16x16 character avatar whose helmet color follows the driver's selection.
+  - Migrated all UI icons (`ICONS` in `src/icons.js`) to **Pixelarticons (MIT License)** 24x24 pixel SVGs with a matching 2px-stroke fuel icon, refined button/icon contrast CSS, and documented third-party licenses in `README.md`.
 - **Pixel Arcade UI Redesign & Redrawn Motorbike Models**:
   - Redrew the 16-bit side-profile motorbike (`src/bike.png`, 284×194, ~4.4 KB) as a Vietnamese commuter bike paired with modular pixel sprites: rider wearing your chosen helmet color, rear-rack thermal bag or cargo crate matching active upgrades, night headlight beam, and exhaust puffs while riding.
   - Upgraded the driver portrait to a sharper 16×16 pixel grid, added new 16×16 icons, and refreshed the tiling Vietnamese skyline with rooftop water tanks, shop awnings, street trees, and warm streetlamps.

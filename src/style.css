@@ -36,7 +36,7 @@ img{image-rendering:pixelated}
   box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),
     inset -4px -4px 0 0 var(--cd,var(--gr-d)),inset 4px 4px 0 0 rgba(255,255,255,.35)}
 .btn:hover{filter:brightness(1.08)}
-.btn .px-ic{filter:drop-shadow(1px 0 0 rgba(0,0,0,.55)) drop-shadow(-1px 0 0 rgba(0,0,0,.55)) drop-shadow(0 1px 0 rgba(0,0,0,.55)) drop-shadow(0 -1px 0 rgba(0,0,0,.55))}
+.btn:not(.b-dim):not(.offer) .px-ic,.btn.offer .co .px-ic{fill:currentColor}
 .btn:active{transform:translateY(3px);
   box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),
     inset 4px 4px 0 0 var(--cd,var(--gr-d)),inset -4px -4px 0 0 rgba(255,255,255,.22)}
@@ -74,16 +74,16 @@ img{image-rendering:pixelated}
 .road{position:absolute;left:0;right:0;bottom:0;height:34px;background:#0a0d19;border-top:4px solid #3c4b7a}
 .road::after{content:'';position:absolute;left:0;right:0;top:13px;height:4px;
   background:repeating-linear-gradient(90deg,var(--gold) 0 24px,transparent 24px 48px);animation:scrollx 1.1s linear infinite}
-.bike-rig{position:absolute;left:50%;bottom:18px;width:134px;margin-left:-67px;z-index:4;animation:bob .5s steps(2) infinite;filter:drop-shadow(3px 4px 0 rgba(0,0,0,.65))}
+.bike-rig{position:absolute;left:50%;bottom:16px;width:138px;margin-left:-69px;z-index:4;animation:bob .5s steps(2) infinite;filter:drop-shadow(3px 4px 0 rgba(0,0,0,.65))}
 .bike-rig .bike{width:100%;height:auto;display:block;position:relative;z-index:2}
-.bike-rig .rider-svg{position:absolute;left:32%;bottom:25%;width:38%;height:auto;z-index:3;pointer-events:none}
-.bike-rig .cargo-bag{position:absolute;right:5%;bottom:55%;width:24%;z-index:3;line-height:0;pointer-events:none}
+.bike-rig .rider-img{position:absolute;left:30%;bottom:3%;width:41%;height:auto;z-index:3;pointer-events:none;image-rendering:pixelated}
+.bike-rig .cargo-bag{position:absolute;right:5%;bottom:57%;width:22%;z-index:3;line-height:0;pointer-events:none}
 .bike-rig .cargo-bag svg{width:100%;height:auto;display:block}
-.headlight{display:none;position:absolute;left:-58px;top:16%;width:78px;height:36px;z-index:1;pointer-events:none;
+.headlight{display:none;position:absolute;left:-56px;top:12%;width:78px;height:36px;z-index:1;pointer-events:none;
   clip-path:polygon(100% 34%,0 0,0 100%,100% 66%);
   background:linear-gradient(90deg,transparent,rgba(254,240,138,.42))}
 .hscene[data-t=dusk] .headlight,.hscene[data-t=night] .headlight,.start .headlight{display:block}
-.exhaust{display:none;position:absolute;right:-16px;bottom:18%;width:16px;height:14px;z-index:1;pointer-events:none}
+.exhaust{display:none;position:absolute;right:3%;bottom:44%;width:16px;height:14px;z-index:1;pointer-events:none}
 .scene.go .exhaust{display:block}
 .exhaust i{position:absolute;width:6px;height:6px;background:rgba(203,213,225,.65);animation:puff .6s steps(3) infinite}
 .exhaust i:nth-child(2){animation-delay:.3s;width:4px;height:4px}
@@ -392,7 +392,7 @@ input.txt::placeholder{color:#7785b0}
 
 /* ---------- live streetscape colors by time of day ---------- */
 .hscene{height:150px}
-.hscene .bike-rig{width:116px;margin-left:-58px;bottom:14px}
+.hscene .bike-rig{width:124px;margin-left:-62px;bottom:14px}
 .hscene .sky-far,.hscene .sky-near{animation-play-state:paused}
 .hscene .road::after{animation-play-state:paused}
 .hscene.go .sky-far{animation:scrollx 9s linear infinite}.hscene.go .sky-near{animation:scrollx 3s linear infinite}.hscene.go .road::after{animation:scrollx .45s linear infinite}
@@ -468,7 +468,7 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
 }
 
 @media(max-width:859px){
-  .hscene{height:112px}.hscene .bike-rig{width:88px;margin-left:-44px;bottom:10px}
+  .hscene{height:112px}.hscene .bike-rig{width:94px;margin-left:-47px;bottom:10px}
   .meters{grid-template-columns:repeat(3,1fr);gap:10px}
   .meters .hp{grid-column:auto}
   .meters .meter{padding:8px 6px}

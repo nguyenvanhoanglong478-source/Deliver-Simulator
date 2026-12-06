@@ -9,6 +9,7 @@ def rd(p,m='r'):
 def b64(p,mime): return f'data:{mime};base64,'+base64.b64encode(rd(p,'rb')).decode()
 
 BIKE=b64('src/bike.png','image/png')
+RIDER=b64('src/rider.png','image/png')
 AUDIO=(('__MUSIC__','src/music.mp3'),('__T1__','src/track1.mp3'),('__T2__','src/track2.mp3'),('__T3__','src/track3.mp3'),('__T4__','src/track4.mp3'))
 FONTS=(('__F_N4_LATIN__','src/fonts/nunito-latin-400-normal.woff2'),('__F_N4_VI__','src/fonts/nunito-vietnamese-400-normal.woff2'),
        ('__F_N8_LATIN__','src/fonts/nunito-latin-800-normal.woff2'),('__F_N8_VI__','src/fonts/nunito-vietnamese-800-normal.woff2'))
@@ -16,7 +17,7 @@ JS_FILES=['src/loop.js','src/i18n.js','src/icons.js','src/audio.js','src/profile
 CSS=rd('src/style.css')
 
 def make(embed):
-    js=''.join(rd(f)+'\n' for f in JS_FILES).replace('__BIKE__',BIKE)
+    js=''.join(rd(f)+'\n' for f in JS_FILES).replace('__BIKE__',BIKE).replace('__RIDER__',RIDER)
     fc=rd('src/fonts.css')
     for k,f in AUDIO: js=js.replace(k,b64(f,'audio/mpeg') if embed else f)
     for k,f in FONTS: fc=fc.replace(k,b64(f,'font/woff2') if embed else f)
