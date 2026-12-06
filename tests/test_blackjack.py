@@ -20,7 +20,7 @@ with sync_playwright() as p:
     # --- values
     ok('hand values',E("[bjVal([{k:1},{k:13}]).t,bjVal([{k:1},{k:1},{k:9}]).t,bjVal([{k:13},{k:12},{k:5}]).t,bjVal([{k:1},{k:6}]).soft,bjVal([{k:1},{k:6},{k:10}]).t]")==[21,21,25,True,17])
     # --- available from the start of the game
-    E("startGame(true);openHub()"); t=pg.inner_text('.modal'); ok('hub has the casino from day 1','SÒNG BÀI' in t and E("g.day")==1 and E("g.month")==1)
+    E("startGame(true);openHub('fun')"); t=pg.inner_text('.modal'); ok('hub has the casino from day 1','SÒNG BÀI' in t and E("g.day")==1 and E("g.month")==1)
     ok('enter table',E("(bjOpen(),modal.type==='bj'&&BJ.phase==='bet')")); ok('table text shows rules','3:2' in pg.inner_text('.modal') and 'tự chịu trách nhiệm' in pg.inner_text('.modal'))
     # --- deal costs
     E("stk([10,10,7,9]);fresh(1e6)"); t0=E("g.dayTimeLeft")

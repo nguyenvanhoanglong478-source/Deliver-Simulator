@@ -5,6 +5,19 @@
 ## Tiếng Việt
 
 ### Các thay đổi gần nhất
+- **Thiết kế lại Giao diện Pixel Arcade & Vẽ lại Mô hình Xe máy**:
+  - Vẽ lại hoàn toàn mẫu xe máy pixel art 16-bit (`src/bike.png`, 284×194, tối ưu còn ~4.4 KB) theo dáng xe số Việt Nam, kết hợp cụm nhân vật modular: tài xế đội mũ bảo hiểm theo màu đã chọn, túi giữ nhiệt/thùng hàng hiện trực tiếp trên baga sau theo nâng cấp, đèn pha ban đêm và khói bô khi chạy.
+  - Nâng cấp ảnh đại diện tài xế lên lưới 16×16 chi tiết hơn cùng bộ icon pixel mới cho bảo hiểm, tốc độ, nghỉ dưỡng và các tab.
+  - Làm mới khung cảnh phố Việt Nam với nhà ống, bồn nước inox, mái hiên sọc, cây xanh và đèn đường ấm; loại bỏ lớp sọc scanline phủ toàn chữ để bảng số liệu sắc nét hơn.
+  - Chuyển sang bảng màu midnight-slate với độ tương phản chữ và nút đạt chuẩn WCAG AA (≥ 5.75:1), sửa thứ tự CSS responsive và vị trí nút Tạm dừng/Âm thanh trên màn hình cỡ trung bình (860–1150px), giữ nhãn rút gọn cho các thanh chỉ số trên điện thoại.
+- **Tối ưu Trải nghiệm (UX) & Bổ sung Tương tác**:
+  - Tách mục **ĐỜI SỐNG** thành 3 tab rõ ràng (**Gia đình**, **Tài chính**, **Giải trí**), hỗ trợ phím `Esc` và chạm nền tối để đóng hộp thoại.
+  - Thẻ đơn đang giao có mô hình xe máy chạy tới cờ đích cùng nút **LÁCH -1.5s** (tốn 2 thể lực khi chạy 15%–85% chặng).
+  - Thêm thẻ **Nghỉ dưỡng qua ngày** khi đang bị ốm, hiển thị tiến độ mốc thưởng tháng (`đơn/240`), hiển thị tiền mặt hiện có trong Cửa hàng, và mặc định kéo sẵn mức xăng tối đa kèm nút chọn nhanh (`+25%`, `+50%`, `ĐẦY BÌNH`) khi đổ xăng.
+- **Sửa lỗi Logic & Cân bằng Kinh tế**:
+  - Khắc phục lỗ hổng tắt đánh giá giữ vĩnh viễn 5.0 sao (điểm sao vẫn được cập nhật từ lịch sử giao hàng), đơn bị khách hủy không còn cộng vào số đơn thưởng tháng, và tách riêng từng khoản vay theo mức lãi suất (ưu tiên trả khoản lãi cao trước).
+  - Bổ sung dòng thu từ lãi, thưởng và thắng cược/đầu tư vào tổng kết tài chính cuối game; giới hạn số lượng hạt hiệu ứng (`burst()`) tránh nghẽn khung hình.
+  - Điều chỉnh lãi tiết kiệm xuống **0,06%/ngày**, giá xăng **220K/bình**, cân bằng lại Động cơ tiết kiệm (-45% xăng, giảm nửa hao mòn xe, chậm hơn 10%) với Động cơ mạnh (-20% thể lực, nhanh hơn 25%, +35% xăng), kênh đầu tư, hao mòn xe tự nhiên trên đơn xa/ghép và ảnh hưởng sức khỏe khi chạy mưa.
 - **Tối ưu hóa Service Worker & Cập nhật trang**: Trang chính hiện ưu tiên tải từ mạng (kèm kiểm tra phiên bản mới) và chỉ dùng bản lưu ngoại tuyến khi mất mạng hoặc kết nối mạng quá chậm (sau 3 giây). Quá trình cài đặt Service Worker bỏ qua cache HTTP để đảm bảo người dùng luôn nhận bản phát hành mới nhất thay vì bị kẹt bản cũ. Bổ sung thông tin phiên bản ("Phiên bản ...") trong cửa sổ cài đặt Âm thanh.
 - **Sửa lỗi & Nâng cấp Sòng bài Blackjack**:
   - Cho phép điều chỉnh mức cược giữa các ván (50K - 2TR) linh hoạt bằng chip cược thay vì chỉ đặt được ở ván đầu tiên.
@@ -57,6 +70,17 @@
 ## English
 
 ### Recent Changes
+- **Pixel Arcade UI Redesign & Redrawn Motorbike Models**:
+  - Redrew the 16-bit side-profile motorbike (`src/bike.png`, 284×194, ~4.4 KB) as a Vietnamese commuter bike paired with modular pixel sprites: rider wearing your chosen helmet color, rear-rack thermal bag or cargo crate matching active upgrades, night headlight beam, and exhaust puffs while riding.
+  - Upgraded the driver portrait to a sharper 16×16 pixel grid, added new 16×16 icons, and refreshed the tiling Vietnamese skyline with rooftop water tanks, shop awnings, street trees, and warm streetlamps.
+  - Switched to a midnight-slate palette with WCAG-AA button/text contrast (≥ 5.75:1), removed full-page scanlines over body text, fixed CSS responsive cascade ordering and medium-width (860–1150px) floating button placement, and kept compact meter labels on mobile.
+- **UX Refinements & Active Delivery Polish**:
+  - Split the **LIFE** hub into 3 tabs (**Family**, **Finance**, **Fun**), with `Esc` and backdrop click dismissal.
+  - Added a pixel mini-bike riding toward a checkered flag inside active delivery cards plus a **WEAVE -1.5s** mid-trip boost button (2 stamina).
+  - Added a 1-click **Rest Until Tomorrow** card while sick, monthly bonus target progress on the main strip, live cash badge in the Upgrades shop, and smart default + quick presets (`+25%`, `+50%`, `FULL`) in Refuel.
+- **Bugfixes & Economy Rebalance**:
+  - Fixed the 5.0-star rating freeze exploit when turning reviews off, prevented cancelled orders from counting toward monthly order bonuses, separated loans by interest rate (repaying highest-interest debt first), tracked non-delivery inflows separately in the end-game breakdown, and capped particle burst arrays.
+  - Rebalanced daily savings interest to **0.06%/day**, fuel cost to **220K/tank**, Eco vs. Power engine trade-offs, investment expected returns, heavy-order bike wear, and rainy-day health drain.
 - **Service Worker & Update Delivery Optimization**: The main page now uses a network-first strategy (revalidating for new versions) and only falls back to cached content when offline or on a slow network connection (after 3 seconds). Service worker installation bypasses the HTTP cache to guarantee users receive updates immediately. Added the version identifier string in the Sound settings modal.
 - **Blackjack Bug Fixes & Refinements**:
   - Allowed changing chip denominations (50K - 2M) flexibly between hands instead of locking the bet after the initial round.

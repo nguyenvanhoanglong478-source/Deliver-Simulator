@@ -29,18 +29,21 @@ with sync_playwright() as p:
     ok('failed order never gets a good event',n==0,str(n))
     n2=pg.evaluate("(()=>{let b=0;for(let i=0;i<20000;i++){const e=rollEvtFor(50000);if(e&&e.t==='good')b++}return b})()")
     ok('paid order can still get good events',n2>500,str(n2))
-    # cancelled order: no review is created or shown
+    # cancelled order: no review is created or shown, and delivery count does not increase
     pg.evaluate("rollEvt=()=>EVTS.find(e=>e.id==='cnl')")
     pg.evaluate("g.stamina=100;g.fuel=100;g.offers[0]={type:'food',dist:1,rush:false,peak:false,base:50000};doDelivery(0)")
-    r0=pg.evaluate("g.reviews.length"); st0=pg.evaluate("g.stars")
+    r0=pg.evaluate("g.reviews.length"); st0=pg.evaluate("g.stars"); dl0=pg.evaluate("g.delivered")
     pg.evaluate("DLV.start-=1e6;dlvTick()")
-    ok('cancelled order: no review stored, stars unchanged',pg.evaluate("g.reviews.length")==r0 and pg.evaluate("g.stars")==st0)
+    ok('cancelled order: no review stored, stars & count unchanged',pg.evaluate("g.reviews.length")==r0 and pg.evaluate("g.stars")==st0 and pg.evaluate("g.delivered")==dl0)
     pg.evaluate("modal=null;render()")
     # delivered order still gets a review
     pg.evaluate("rollEvt=()=>null;g.stamina=100;g.fuel=100;g.offers[0]={type:'food',dist:1,rush:false,peak:false,base:50000};doDelivery(0)")
     pg.evaluate("DLV.start-=1e6;dlvTick()")
     ok('normal order still gets a review',pg.evaluate("g.reviews.length")==r0+1)
-    pg.evaluate("rollEvt=window.__r")
+    # turning reviews off does not freeze star rating at 5.0
+    pg.evaluate("g.profile.reviewsOn=false;g.stars=5;g.starHist=[];g.reviews=[];g.vehicleHp=20;rollEvt=()=>EVTS.find(e=>e.id==='fin');g.stamina=100;g.fuel=100;g.cash=1e6;g.offers[0]={type:'food',dist:1,rush:false,peak:false,base:50000};doDelivery(0);DLV.start-=1e6;dlvTick()")
+    ok('disabling reviews still updates star rating on poor delivery',pg.evaluate("g.reviews.length===0&&g.stars<5&&g.starHist.length===1"),str(pg.evaluate("[g.reviews.length,g.stars,g.starHist]")))
+    pg.evaluate("modal=null;g.profile.reviewsOn=true;g.vehicleHp=100;rollEvt=window.__r")
     # normal pay
     pg.evaluate("rollEvt=()=>null"); c0=pg.evaluate("g.cash"); pg.evaluate("DLV={i:0,o:{type:'food',dist:1,rush:false,peak:false,base:1e5},earn:100000,start:gnow(),dur:1};g.activeAnim={type:'deliver'};completeDelivery()")
     ok('normal order pays',pg.evaluate("g.cash")==c0+100000)

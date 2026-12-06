@@ -16,7 +16,7 @@ with sync_playwright() as p:
                 if VI.search(l.replace('đ','')): leaks.setdefault(l.strip()[:100],tag)
         scan('start'); pg.evaluate("startGame(true)")
         for step in range(120):
-            btns=[x for x in pg.query_selector_all('button:not([disabled])') if x.is_visible()]
+            btns=[x for x in pg.query_selector_all('button:not([disabled])') if x.is_visible() and not x.evaluate("e=>!!e.closest('.lang-sw')")]
             if btns:
                 try: random.choice(btns).click(timeout=400,force=True)
                 except Exception: pass

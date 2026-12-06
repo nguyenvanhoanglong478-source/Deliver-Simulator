@@ -44,7 +44,8 @@ function stateProblems(s){
   if(!Array.isArray(s.log))p.push('log');
   if(!Array.isArray(s.ms))p.push('ms');
   if(!Array.isArray(s.offers)||!s.offers.length||!s.offers.every(offerOk))p.push('offers');
-  if(!s.fin||typeof s.fin!=='object')p.push('fin');
+  if(s.starHist!==undefined&&(!Array.isArray(s.starHist)||s.starHist.some(x=>!_inR(x,1,5))))p.push('starHist');
+  if(!s.fin||typeof s.fin!=='object'||(s.fin.otherIn!==undefined&&!_inR(s.fin.otherIn,0,1e13)))p.push('fin');
   return p.concat(lifeBad(s));
 }
 // Fix a live state in place (clamp numbers, rebuild broken containers). Returns the list of repaired fields.
@@ -60,7 +61,10 @@ function repairState(s){
   if(!s.upgrades||typeof s.upgrades!=='object'||Array.isArray(s.upgrades))s.upgrades={};
   if(!Array.isArray(s.log))s.log=[];
   if(!Array.isArray(s.ms))s.ms=[];
-  if(!s.fin||typeof s.fin!=='object')s.fin={earn:0,fuel:0,repair:0,accident:0,bills:0,upg:0};
+  if(!Array.isArray(s.starHist))s.starHist=[];
+  else s.starHist=s.starHist.filter(x=>_inR(x,1,5)).slice(0,20);
+  if(!s.fin||typeof s.fin!=='object')s.fin={earn:0,fuel:0,repair:0,accident:0,bills:0,upg:0,life:0,otherIn:0};
+  else if(!_inR(s.fin.otherIn,0,1e13))s.fin.otherIn=0;
   if(!Array.isArray(s.offers)||!s.offers.length||!s.offers.every(offerOk))s.offers=genOffers();
   lifeFix(s);
   return bad;

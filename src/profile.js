@@ -43,11 +43,12 @@ function normalizeState(){
   if(!g.profile)g.profile=defProfile();
   g.profile=Object.assign(defProfile(),g.profile);
   if(!Array.isArray(g.reviews))g.reviews=[];
+  if(!Array.isArray(g.starHist))g.starHist=g.reviews.slice(0,20).map(r=>r.stars).filter(x=>Number.isFinite(x)&&x>=1&&x<=5);
   if(typeof g.stars!=='number')g.stars=5;
 }
 function calcStars(){
-  const last=g.reviews.slice(0,20);
-  const sum=last.reduce((s,r)=>s+r.stars,0);
+  const last=(g.starHist&&g.starHist.length)?g.starHist.slice(0,20):g.reviews.slice(0,20).map(r=>r.stars);
+  const sum=last.reduce((s,v)=>s+v,0);
   return(25+sum)/(5+last.length);   // five invisible 5-star ratings keep one bad order from wrecking the score
 }
 function rollRating(ok){
@@ -100,11 +101,13 @@ async function askClaudeReview(r,ctx,onDone){
   }finally{clearTimeout(to);_aiInflight=false}
 }
 function addReview(ok,job){
-  if(!g.profile.reviewsOn)return null;
   const stars=rollRating(ok);
+  if(!Array.isArray(g.starHist))g.starHist=[];
+  g.starHist.unshift(stars);if(g.starHist.length>20)g.starHist.pop();
+  g.stars=calcStars();
+  if(!g.profile.reviewsOn)return null;
   const r={stars,text:templateReview(stars,job),who:CUSTOMERS[rnd(0,CUSTOMERS.length-1)],job:job.id,day:g.day,month:g.month,ai:false};
   g.reviews.unshift(r);if(g.reviews.length>40)g.reviews.pop();
-  g.stars=calcStars();
   askClaudeReview(r,{ok,job},rv=>{
     const el=document.getElementById('rv');if(el&&el.dataset.id===String(r.t0))el.innerHTML=reviewHTML(rv);
   });

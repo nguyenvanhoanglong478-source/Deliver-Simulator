@@ -6,7 +6,7 @@ const HARDS=[
   {n:T('KHẮC NGHIỆT','BRUTAL'),m:1.4,c:'var(--red)'},
 ];
 function hardM(){return(HARDS[g.hard]||HARDS[1]).m}
-function lifeDefaults(){return{hard:Math.floor(Math.random()*HARDS.length),health:100,family:60,debt:0,sickDays:0,lifeCd:0,lifeSeen:{},tickets:0,invCost:{},wasRain:false,pend:'',inv:{},drink:0,gamble:0,bjToday:0,bjLoss:0,bjNet:0,quitM:0,debtRate:0,endWhy:''}}
+function lifeDefaults(){return{hard:Math.floor(Math.random()*HARDS.length),health:100,family:60,debt:0,loans:[],sickDays:0,lifeCd:0,lifeSeen:{},tickets:0,invCost:{},wasRain:false,pend:'',inv:{},drink:0,gamble:0,bjToday:0,bjLoss:0,bjNet:0,quitM:0,debtRate:0,endWhy:''}}
 function lifeFix(s){   // fill / clamp life fields (older saves, repair)
   const d=lifeDefaults(),cl=(v,lo,hi,x)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):x;
   s.hard=[0,1,2].includes(s.hard)?s.hard:1;
@@ -18,6 +18,8 @@ function lifeFix(s){   // fill / clamp life fields (older saves, repair)
   Object.keys(s.invCost).forEach(k=>{if(!Number.isFinite(s.invCost[k])||s.invCost[k]<0)s.invCost[k]=0});
   s.wasRain=!!s.wasRain;s.pend=typeof s.pend==='string'?s.pend:'';
   s.debtRate=cl(s.debtRate,0,1,0);if(!s.debt)s.debtRate=0;s.endWhy=typeof s.endWhy==='string'?s.endWhy:'';
+  if(!Array.isArray(s.loans))s.loans=s.debt>0?[{amt:s.debt,rate:s.debtRate}]:[];
+  else s.loans=s.loans.filter(l=>l&&typeof l==='object'&&Number.isFinite(l.amt)&&l.amt>0&&Number.isFinite(l.rate)&&l.rate>=0&&l.rate<=1).map(l=>({amt:Math.round(l.amt),rate:l.rate}));
   s.drink=cl(s.drink,0,100,0);s.gamble=cl(s.gamble,0,100,0);
   s.bjToday=Math.round(cl(s.bjToday,0,BJ_MAX,0));s.bjLoss=Math.round(cl(s.bjLoss,0,99,0));s.bjNet=Math.round(cl(s.bjNet,-1e12,1e12,0));s.quitM=Math.round(cl(s.quitM,0,99,0));
   if(!s.inv||typeof s.inv!=='object'||Array.isArray(s.inv))s.inv={};
@@ -33,6 +35,7 @@ function lifeBad(s){
   if(!_inR(s.lifeCd,0,60))p.push('lifeCd');
   if(!s.lifeSeen||typeof s.lifeSeen!=='object'||Array.isArray(s.lifeSeen))p.push('lifeSeen');
   if(!_inR(s.debtRate,0,1))p.push('debtRate');
+  if(!Array.isArray(s.loans)||s.loans.some(l=>!l||typeof l!=='object'||!_inR(l.amt,0,1e12)||!_inR(l.rate,0,1)))p.push('loans');
   if(!_inR(s.tickets,0,TICKET_MAX))p.push('tickets');
   if(!s.invCost||typeof s.invCost!=='object'||Array.isArray(s.invCost)||Object.values(s.invCost).some(v=>!_inR(v,0,1e12)))p.push('invCost');
   ['drink','gamble'].forEach(k=>{if(!_inR(s[k],0,100))p.push(k)});
@@ -187,7 +190,7 @@ function chapterNote(){
 }
 function bizBet(amt,p){
   lifeSpend(amt);
-  if(Math.random()<p){const back=Math.round(amt*1.7);g.cash+=back;g.fin.life=Math.max(0,(g.fin.life||0)-back);return T(`Quán đông khách, chia lời đều đặn: bạn nhận lại ${ff(back)}.`,`The shop is busy and profits are shared steadily: you get back ${ff(back)}.`)}
+  if(Math.random()<p){const back=Math.round(amt*1.7);g.cash+=back;g.fin.otherIn=(g.fin.otherIn||0)+back;return T(`Quán đông khách, chia lời đều đặn: bạn nhận lại ${ff(back)}.`,`The shop is busy and profits are shared steadily: you get back ${ff(back)}.`)}
   return T('Quán vắng khách rồi đóng cửa sau vài tháng. Số vốn góp coi như mất. Bạn bè xin lỗi rối rít.','The shop stays empty and closes after a few months. Your investment is as good as gone. Your friend apologizes endlessly.');
 }
 // Ending text for the win/lose screen: depends on how the player lived, not only on the money.
@@ -206,12 +209,43 @@ function endingInfo(win){
   if(g.family<30)return{t:T('LẠC NHỊP','OUT OF STEP'),l:T('Bạn tiết kiệm được ít và cũng xa gia đình. Có lẽ đã đến lúc về nhà.','You saved little and grew distant from your family. Maybe it is time to go home.')};
   return{t:T('CHƯA ĐỦ SỨC','NOT ENOUGH YET'),l:T('Hai năm trôi qua nhanh hơn bạn nghĩ. Hãy thử cách khác: ít chi tiêu lặt vặt, nhiều đơn hợp lý.','Two years passed faster than you thought. Try another way: fewer small expenses, more sensible orders.')};
 }
+function ensureLoans(){
+  if(!Array.isArray(g.loans))g.loans=[];
+  g.loans=g.loans.filter(l=>l&&l.amt>0).map(l=>({amt:Math.round(l.amt),rate:l.rate}));
+  const sum=g.loans.reduce((n,l)=>n+l.amt,0);
+  if(sum!==Math.round(g.debt))g.loans=g.debt>0?[{amt:Math.round(g.debt),rate:g.debtRate||0}]:[];
+}
+function syncDebt(){
+  g.loans=(g.loans||[]).filter(l=>l&&l.amt>0).map(l=>({amt:Math.round(l.amt),rate:l.rate}));
+  g.debt=g.loans.reduce((n,l)=>n+l.amt,0);
+  g.debtRate=g.loans.reduce((m,l)=>Math.max(m,l.rate),0);
+}
 function borrow(amt,rate){
-  g.cash+=amt;g.debt+=amt;g.debtRate=Math.max(g.debtRate,rate);addLog(T('Vay ','Borrowed ')+ff(amt)+(rate?T(` (lãi ${Math.round(rate*100)}%/tháng)`,` (${Math.round(rate*100)}%/month interest)`):T(' (không lãi)',' (no interest)')),'warn');
+  ensureLoans();
+  amt=Math.round(amt);
+  g.cash+=amt;
+  const ex=g.loans.find(l=>l.rate===rate);
+  if(ex)ex.amt+=amt;else g.loans.push({amt,rate});
+  syncDebt();
+  addLog(T('Vay ','Borrowed ')+ff(amt)+(rate?T(` (lãi ${Math.round(rate*100)}%/tháng)`,` (${Math.round(rate*100)}%/month interest)`):T(' (không lãi)',' (no interest)')),'warn');
+}
+function deductDebt(amt){
+  ensureLoans();
+  let rem=Math.min(Math.round(amt),g.debt);
+  g.loans.sort((a,b)=>b.rate-a.rate);   // pay highest-interest debt first
+  for(const l of g.loans){
+    if(rem<=0)break;
+    const pay=Math.min(l.amt,rem);
+    l.amt-=pay;rem-=pay;
+  }
+  syncDebt();
 }
 function repay(amt){
-  amt=Math.min(amt,g.debt,Math.max(0,g.cash));if(amt<=0)return;
-  g.cash-=amt;g.debt-=amt;if(g.debt<=0){g.debt=0;g.debtRate=0}addLog(T('Trả nợ ','Repaid debt ')+ff(amt),'save');
+  ensureLoans();
+  amt=Math.min(Math.round(amt),g.debt,Math.max(0,g.cash));if(amt<=0)return;
+  g.cash-=amt;
+  deductDebt(amt);
+  addLog(T('Trả nợ ','Repaid debt ')+ff(amt),'save');
   if(g.phase==='game'&&netWin()){modal=null;finish(true)}
 }
 // Lottery: expected return a little under the ticket price, rare big prizes (drawn per ticket).
@@ -227,7 +261,7 @@ function lottoDraw(){
   const n=g.tickets;let prize=0,best=0;
   for(let i=0;i<n;i++){const r=Math.random();const p=r<.0005?1e7:r<.0085?1e6:r<.0685?1e5:0;prize+=p;best=Math.max(best,p)}
   g.tickets=0;
-  if(prize){g.cash+=prize;g.fin.life=Math.max(0,(g.fin.life||0)-prize)}
+  if(prize){g.cash+=prize;g.fin.otherIn=(g.fin.otherIn||0)+prize}
   return{n,prize,best,cost:n*TICKET};
 }
 // Gambling: a first small win ("beginner's luck") hooks, afterwards the house wins more often. Hard mode tilts it further.
@@ -239,7 +273,7 @@ function gamble(stake,hook){
 }
 function lifeNewDay(){
   if(g.sickDays>0){g.sickDays--;lifeGain('health',2);if(!g.sickDays)addLog(T('Đã khỏe lại, có thể chạy xe!','Feeling better, you can ride again!'),'good');else addLog(T(`Còn ốm ${g.sickDays} ngày.`,`${g.sickDays} more sick days.`),'warn')}
-  else lifeGain('health',3);
+  else lifeGain('health',2);
   if(g.lifeCd>0)g.lifeCd--;
   g.bjToday=0;g.bjLoss=0;
   if(Math.random()<.5)g.drink=Math.max(0,g.drink-1);if(Math.random()<.5)g.gamble=Math.max(0,g.gamble-1);
@@ -277,8 +311,8 @@ function lifeClose(){modal=null;render()}
 // Investments are held as VND value per asset; each month the value moves by a random return. They are sold into savings
 // automatically when the 24 months end. Savings interest (0.2%/day) stays the safe baseline.
 const INVS=[
-  {id:'gold',n:T('VÀNG','GOLD'),ic:'gold',mu:.05,sd:.08,d:T('Biến động vừa, hay tăng khi kinh tế xấu.','Moderate swings, often rises when the economy is bad.')},
-  {id:'stock',n:T('CHỨNG KHOÁN','STOCKS'),ic:'chart',mu:.08,sd:.25,d:T('Có thể lãi lớn hoặc mất nhiều. Chơi bằng tiền nhàn rỗi.','Can gain big or lose a lot. Use spare money only.')},
+  {id:'gold',n:T('VÀNG','GOLD'),ic:'gold',mu:.055,sd:.08,d:T('Biến động vừa, hay tăng khi kinh tế xấu.','Moderate swings, often rises when the economy is bad.')},
+  {id:'stock',n:T('CHỨNG KHOÁN','STOCKS'),ic:'chart',mu:.095,sd:.24,d:T('Có thể lãi lớn hoặc mất nhiều. Chơi bằng tiền nhàn rỗi.','Can gain big or lose a lot. Use spare money only.')},
 ];
 const INV_FEE=.01;
 function invOf(id){return(g.inv&&g.inv[id])||0}
@@ -311,14 +345,18 @@ function remit(amt){
 // monthly: family worries when nothing is sent; content family sends food and a little money
 function debtMonthEnd(){
   if(g.debt<=0)return;
-  const add=Math.round(g.debt*g.debtRate);if(add>0){g.debt+=add;g.fin.loan=(g.fin.loan||0)+add;addLog(T('Lãi vay tháng này: +','Loan interest this month: +')+ff(add),'warn')}
+  ensureLoans();
+  let add=0;
+  g.loans.forEach(l=>{const a=Math.round(l.amt*l.rate);if(a>0){l.amt+=a;add+=a}});
+  syncDebt();
+  if(add>0){g.fin.loan=(g.fin.loan||0)+add;addLog(T('Lãi vay tháng này: +','Loan interest this month: +')+ff(add),'warn')}
   if(g.debt>=3e7){g.endWhy='debt'}
 }
 function familyMonthEnd(){
   lifeGain('family',-Math.round(6*hardM()));
   if(g.drink>=50){lifeGain('family',-4);addLog(T('Người nhà nghe tin bạn hay nhậu: -4 gia đình','Family heard you drink a lot: -4 family'),'warn')}
   if(g.gamble>=50){lifeGain('family',-4);addLog(T('Người nhà nghe tin bạn hay cá cược: -4 gia đình','Family heard you gamble a lot: -4 family'),'warn')}
-  if(g.family>=70){const gift=rnd(2,4)*1e5;g.cash+=gift;addLog(T('Mẹ gửi đồ quê: +','Mom sent country goods: +')+ff(gift),'earn')}
+  if(g.family>=70){const gift=rnd(2,4)*1e5;g.cash+=gift;g.fin.otherIn=(g.fin.otherIn||0)+gift;addLog(T('Mẹ gửi đồ quê: +','Mom sent country goods: +')+ff(gift),'earn')}
   else if(g.family<=20){lifeGain('health',-5);addLog(T('Lo chuyện nhà, ăn ngủ không yên: -5 sức khỏe','Worrying about home, eating and sleeping badly: -5 health'),'warn')}
 }
 function netWin(){return g.debt===0&&g.savings>=C.winTarget}
@@ -331,7 +369,9 @@ function takeLoan(k){
   if(g.phase!=='game'||g.debt>=2e7)return;
   if(k==='hot')borrow(3e6,.15);else{borrow(5e6,.25);g.cash-=5e5;addLog(T('Phí làm hồ sơ vay: -500K','Loan processing fee: -500K'),'cost')}save();render();
 }
-function openHub(){if(modal||g.phase!=='game')return;modal={type:'hub'};render()}
+let hubTab='fam';
+function setHubTab(t){if(['fam','fin','fun'].includes(t)){hubTab=t;render()}}
+function openHub(t){if(modal||g.phase!=='game')return;if(t&&['fam','fin','fun'].includes(t))hubTab=t;modal={type:'hub'};render()}
 function lottoHub(n){
   if(g.phase!=='game')return;
   const t=lottoBuy(n);toast(t.startsWith(T('Bạn cất','You tuck'))?T(`ĐÃ MUA ${n} TỜ VÉ SỐ`,`BOUGHT ${n} LOTTERY TICKETS`):t.toUpperCase(),t.startsWith(T('Bạn cất','You tuck'))?'':'bad');save();render();

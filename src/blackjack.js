@@ -90,7 +90,7 @@ function bjSettle(){
     else t='lose';
     h.out=t;h.ret=r;ret+=r;
   });
-  if(ret>0){g.cash+=ret;g.fin.life=Math.max(0,(g.fin.life||0)-ret)}
+  if(ret>0){g.cash+=ret;g.fin.otherIn=(g.fin.otherIn||0)+ret}
   const net=ret-staked;g.bjNet+=net;sfx(net>0?'win':net<0?'lose':'push');
   if(net<0){g.bjLoss++;if(g.bjLoss>=4){lifeGain('family',-3);addLog(T('Thua liền mấy ván, bạn về nhà muộn và cáu: -3 gia đình','Lost several hands in a row, you got home late and cranky: -3 family'),'warn')}}
   else if(net>0)g.bjLoss=0;

@@ -2,9 +2,9 @@
 const C={
   startCash:3e6,winTarget:1e8,maxMonths:24,daysPerMonth:30,
   dayDuration:300,// 5 min
-  fuelCost:150e3,fuelTime:10,sleepRate:5,// stamina/sec
+  fuelCost:220e3,fuelTime:10,sleepRate:5,// stamina/sec
   payScale:.55,comboChance:.18,comboPay:1.75,comboTime:1.6,comboCost:1.5,
-  dailyInterest:0.002,
+  dailyInterest:0.0006,
   monthly:[
     {n:T('Thuê phòng trọ','Room rent'),c:25e5},{n:T('Điện nước','Utilities'),c:4e5},{n:T('Ăn uống','Food'),c:15e5},
     {n:T('Điện thoại','Phone'),c:2e5},{n:T('Bảo hiểm xe','Bike insurance'),c:3e5},{n:T('Trả góp xe','Bike installment'),c:16e5},
@@ -22,8 +22,8 @@ const UPGS=[
   {id:'insure',name:T('Bảo hiểm mở rộng','Extended insurance'),  icon:'bank',  cost:2e6, desc:T('-60% chi phí tai nạn. Phí 300K/tháng','-60% accident costs. Fee 300K/month'),cat:T('Phụ tùng','Parts'),fee:3e5},
   {id:'heat',  name:T('Túi giữ nhiệt','Insulated bag'),     icon:'bowl',  cost:8e5, desc:T('Đồ ăn +25%, hàng hóa -10% (chọn 1 trong 2 túi)','Food +25%, goods -10% (pick 1 of 2 bags)'),cat:T('Túi giao hàng','Delivery bags'),grp:'bag'},
   {id:'crate', name:T('Thùng hàng lớn','Large cargo box'),    icon:'box',   cost:12e5,desc:T('Hàng hóa +20%, đồ ăn -10% (chọn 1 trong 2 túi)','Goods +20%, food -10% (pick 1 of 2 bags)'),cat:T('Túi giao hàng','Delivery bags'),grp:'bag'},
-  {id:'eco',   name:T('Động cơ tiết kiệm','Eco engine'), icon:'fuel',  cost:2e6, desc:T('Xăng -35%, giao chậm hơn 30% (chọn 1 trong 2 động cơ)','Fuel -35%, deliveries 30% slower (pick 1 of 2 engines)'),cat:T('Động cơ','Engine'),grp:'eng'},
-  {id:'turbo', name:T('Động cơ mạnh','Power engine'),      icon:'bolt',  cost:5e6, desc:T('Thể lực -20%, giao nhanh hơn 25%, xăng +25% (chọn 1 trong 2 động cơ)','Stamina -20%, deliveries 25% faster, fuel +25% (pick 1 of 2 engines)'),cat:T('Động cơ','Engine'),grp:'eng'},
+  {id:'eco',   name:T('Động cơ tiết kiệm','Eco engine'), icon:'fuel',  cost:2e6, desc:T('Xăng -45%, giảm nửa hao mòn xe, giao chậm hơn 10% (chọn 1 trong 2 động cơ)','Fuel -45%, half bike wear, 10% slower (pick 1 of 2 engines)'),cat:T('Động cơ','Engine'),grp:'eng'},
+  {id:'turbo', name:T('Động cơ mạnh','Power engine'),      icon:'speed', cost:5e6, desc:T('Thể lực -20%, giao nhanh hơn 25%, xăng +35% (chọn 1 trong 2 động cơ)','Stamina -20%, 25% faster, fuel +35% (pick 1 of 2 engines)'),cat:T('Động cơ','Engine'),grp:'eng'},
   {id:'tire2', name:T('Lốp chống thủng','Puncture-proof tires'),   icon:'gear',  cost:3e6, desc:T('Tai nạn làm mất ít độ bền hơn 40%','Accidents cost 40% less durability'),cat:T('Mở khóa 25TR','Unlock 25M'),req:25e6},
   {id:'prio',  name:T('Ứng dụng ưu tiên','Priority app'),  icon:'star',  cost:6e6, desc:T('Thấy 4 đơn mỗi lượt, nhiều đơn gấp hơn','See 4 orders per round, more rush orders'),cat:T('Mở khóa 50TR','Unlock 50M'),req:5e7},
   {id:'vip',   name:T('Thẻ đối tác vàng','Gold partner card'),  icon:'trophy',cost:1e7, desc:T('+15% thu nhập mọi đơn','+15% earnings on every order'),cat:T('Mở khóa 75TR','Unlock 75M'),req:75e6},
@@ -63,8 +63,8 @@ function init(){
     upgrades:{},log:[],
     phase:'start',activeAnim:null,
     rainToday:false,
-    profile:defProfile(),reviews:[],
-    drive:1,offers:[],ms:[],fin:{earn:0,fuel:0,repair:0,accident:0,bills:0,upg:0,life:0},
+    profile:defProfile(),reviews:[],starHist:[],
+    drive:1,offers:[],ms:[],fin:{earn:0,fuel:0,repair:0,accident:0,bills:0,upg:0,life:0,otherIn:0},
   };
   Object.assign(g,lifeDefaults());
   g.offers=genOffers();
@@ -139,7 +139,7 @@ function restore(s){
   g.drive=[0,1,2].includes(g.drive)?g.drive:1;
   if(!Array.isArray(g.ms))g.ms=MS.filter(m=>g.savings>=m.at).map(m=>m.at);
   lifeFix(g);
-  g.fin=Object.assign({earn:0,fuel:0,repair:0,accident:0,bills:0,upg:0,life:0},g.fin&&typeof g.fin==='object'?g.fin:{});
+  g.fin=Object.assign({earn:0,fuel:0,repair:0,accident:0,bills:0,upg:0,life:0,otherIn:0},g.fin&&typeof g.fin==='object'?g.fin:{});
   if(!Array.isArray(g.offers)||!g.offers.length||!g.offers.every(o=>o&&C.jobs[o.type]&&DIST[o.dist]&&Number.isFinite(o.base)))g.offers=genOffers();
   clearTmrs();modal=null;DLV=null;g.activeAnim=null;g.phase='game';
 }
@@ -166,10 +166,10 @@ function genOffers(){const n=up('prio')?4:3,p=isPeak(),r=[];for(let i=0;i<n;i++)
 function offerCost(o){
   const job=C.jobs[o.type],d=DIST[o.dist];
   const cb=o.combo?C.comboCost:1,sta=job.sta*d.sta*cb*(up('turbo')?.8:1);
-  const fuel=job.fuel*d.fuel*cb*DRIVE[g.drive].fuel*(up('eco')?.65:up('turbo')?1.25:1);
+  const fuel=job.fuel*d.fuel*cb*DRIVE[g.drive].fuel*(up('eco')?.55:up('turbo')?1.35:1);
   return{sta:Math.max(4,Math.round(sta)),fuel:Math.max(1,Math.round(fuel))};
 }
-function offerTime(o){return Math.max(3,Math.round(DIST[o.dist].t*DRIVE[g.drive].t*(o.rush?.8:1)*(o.combo?C.comboTime:1)*(up('eco')?1.3:up('turbo')?.75:1)))}   // delivery seconds
+function offerTime(o){return Math.max(3,Math.round(DIST[o.dist].t*DRIVE[g.drive].t*(o.rush?.8:1)*(o.combo?C.comboTime:1)*(up('eco')?1.1:up('turbo')?.75:1)))}   // delivery seconds
 function offerPay(o){
   let e=o.base;
   if(g.rainToday)e*=.6;
@@ -242,15 +242,25 @@ function doDelivery(i){
   startDelivery(i,o,earn);
 }
 
+function rfUnit(){return Math.round(C.fuelCost/fuelMax())}
 function doRefuel(){
   if(modal||g.activeAnim||g.phase!=='game')return;
   if(g.fuel>=fuelMax()-2){toast(T('BÌNH ĐÃ GẦN ĐẦY!','TANK IS ALMOST FULL!'));return;}
-  modal={type:'refuel',target:g.fuel};   // shared modal state: the day clock pauses while it is open
+  const maxAdd=Math.min(fuelMax()-g.fuel,Math.floor(Math.max(0,g.cash)/rfUnit()));
+  modal={type:'refuel',target:g.fuel+Math.max(0,maxAdd)};   // default to max affordable fuel
   render();
+}
+function rfPreset(mode){
+  if(!modal||modal.type!=='refuel')return;
+  const maxAdd=Math.min(fuelMax()-g.fuel,Math.floor(Math.max(0,g.cash)/rfUnit()));
+  const add=mode==='full'?maxAdd:Math.min(maxAdd,mode);
+  const val=g.fuel+Math.max(0,add);
+  const sl=document.getElementById('rf-slider');if(sl)sl.value=val;
+  rfSlide(val);
 }
 function rfInfo(){
   const t=modal.target,fill=Math.max(0,t-g.fuel);
-  const cost=fill*Math.round(C.fuelCost/fuelMax());
+  const cost=fill*rfUnit();
   return{t,fill,cost,ok:g.cash>=cost};
 }
 function rfSlide(v){
@@ -344,6 +354,12 @@ function doEndDay(){
   stopT(dayTmr);
   triggerDayEnd();
 }
+function doSickRest(){
+  if(!isSick()||modal||g.activeAnim||g.phase!=='game')return;
+  stopT(dayTmr);
+  addLog(T('Ở nhà nghỉ dưỡng bệnh','Rested at home while sick'),'info');
+  triggerDayEnd();
+}
 
 function advanceDay(){
   if(g.day<C.daysPerMonth)g.day++;
@@ -365,7 +381,7 @@ function doSave(a){
 
 function checkMilestones(){
   const hit=[];
-  MS.forEach(m=>{if(g.savings>=m.at&&!g.ms.includes(m.at)){g.ms.push(m.at);g.cash+=m.reward;addLog(T('Mốc '+fm(m.at)+': thưởng '+ff(m.reward),'Milestone '+fm(m.at)+': reward '+ff(m.reward)),'earn');hit.push(m)}});
+  MS.forEach(m=>{if(g.savings>=m.at&&!g.ms.includes(m.at)){g.ms.push(m.at);g.cash+=m.reward;g.fin.otherIn=(g.fin.otherIn||0)+m.reward;addLog(T('Mốc '+fm(m.at)+': thưởng '+ff(m.reward),'Milestone '+fm(m.at)+': reward '+ff(m.reward)),'earn');hit.push(m)}});
   return hit;
 }
 
@@ -406,7 +422,7 @@ function buyUpgrade(id){
 let DLV=null,RVNEW=null;   // DLV {i,o,earn,start,dur,ups}: module state only, never saved, so a reload cannot refund the order. RVNEW: review that just arrived (highlighted 3 s)
 function dlvLeft(){return DLV?Math.max(0,DLV.dur-(gnow()-DLV.start)/1000):0}
 function startDelivery(i,o,earn){
-  DLV={i,o,earn,start:gnow(),dur:offerTime(o),ups:Object.assign({},g.upgrades)};   // upgrades bought mid-delivery only count from the next order
+  DLV={i,o,earn,start:gnow(),dur:offerTime(o),ups:Object.assign({},g.upgrades),boosted:false};   // upgrades bought mid-delivery only count from the next order
   g.activeAnim={type:'deliver'};
   render();
   dlvTmr=every(100,dlvTick);
@@ -414,10 +430,27 @@ function startDelivery(i,o,earn){
 function dlvTick(){
   if(!DLV)return;
   const left=dlvLeft(),p=Math.min(100,(1-left/DLV.dur)*100);
-  const b=document.getElementById('dl-bar'),t=document.getElementById('dl-t');
+  const b=document.getElementById('dl-bar'),t=document.getElementById('dl-t'),bk=document.getElementById('dl-bike'),bs=document.getElementById('dl-boost');
   if(b)b.style.width=p+'%';
+  if(bk)bk.style.left=p+'%';
   if(t)t.textContent=Math.ceil(left)+'s';
+  if(bs)bs.disabled=DLV.boosted||g.stamina<2||p<15||p>85;
   if(left<=0){if(modal)return;stopT(dlvTmr);completeDelivery()}   // wait while a popup (life hub, settings) is open
+}
+function dlvBoost(){
+  if(!DLV||DLV.boosted||modal||g.phase!=='game'||g.stamina<2)return;
+  const p=(1-dlvLeft()/DLV.dur)*100;
+  if(p<15||p>85)return;
+  g.stamina=Math.max(0,g.stamina-2);
+  DLV.dur=Math.max(2,DLV.dur-1.5);
+  DLV.boosted=true;
+  sfx('coin');burst(8,FX_COIN);
+  const b=document.getElementById('dl-boost');if(b){b.disabled=true;b.textContent=T('ĐÃ LÁCH!','BOOSTED!')}
+  const sb=document.getElementById('sta-bar'),sv=document.getElementById('sta-val');
+  if(sb){sb.style.width=g.stamina+'%';sb.className=meterColor(g.stamina,25,50)}
+  if(sv)sv.textContent=g.stamina;
+  persistNow();
+  dlvTick();
 }
 function completeDelivery(){
   const{o,earn}=DLV,job=C.jobs[o.type];
@@ -428,7 +461,12 @@ function completeDelivery(){
   const ok=(g.vehicleHp<30||(evt&&evt.t==='bad'))?1:2;
   RVNEW=(res&&res.skip)?null:addReview(ok,job);
   if(paid>0){g.dOrders++;g.dBest=Math.max(g.dBest,paid);g.cash+=paid;g.earned+=paid;g.dailyEarned+=paid;g.fin.earn+=paid;burst(26,FX_COIN);sfx('coin')}
-  g.delivered++;g.totalDelivered++;
+  if(!(res&&res.skip)){
+    g.delivered++;g.totalDelivered++;
+    const heavy=o.dist===2||o.combo||(up('turbo')&&o.dist===1);
+    if(heavy&&(!up('eco')||g.totalDelivered%2===0))g.vehicleHp=Math.max(0,g.vehicleHp-1);
+    if(g.rainToday)lifeGain('health',-1);
+  }
   if(evt){
     if(res.hp){
       if(res.cash)res.cash=Math.round(res.cash*(g.upgrades.insure?.4:1));
@@ -463,7 +501,7 @@ function finish(win){
 function triggerDayEnd(){
   if(g.phase==='anim-sleep'){stopT(animTmr);g.activeAnim=null;g.phase='game';addLog(T('Hết ngày khi đang nghỉ ngơi','The day ended while you were resting'),'info');}
   const interest=Math.floor(g.savings*C.dailyInterest);
-  g.savings+=interest;
+  g.savings+=interest;g.fin.otherIn=(g.fin.otherIn||0)+interest;
   if(netWin()){finish(true);return;}
   const inv=invDayEnd(),lot=lottoDraw();
   const ms=checkMilestones();sfx('day');
@@ -495,7 +533,7 @@ function confirmMonthEnd(){
   const bills=billsTotal();
   g.cash+=bonus;g.cash-=bills;g.fin.bills+=bills;
   familyMonthEnd();debtMonthEnd();
-  if(bonus>0)addLog(T('Thưởng hệ thống: +','System bonus: +')+ff(bonus),'earn');
+  if(bonus>0){g.fin.otherIn=(g.fin.otherIn||0)+bonus;addLog(T('Thưởng hệ thống: +','System bonus: +')+ff(bonus),'earn')}
   addLog(T('Chi phí tháng ','Month ')+g.month+T(': -',' expenses: -')+ff(bills),'cost');
   if(g.cash<0&&g.savings>0){   // bills come out of savings before the player is declared broke
     const t=Math.min(g.savings,-g.cash);g.savings-=t;g.cash+=t;
@@ -505,7 +543,7 @@ function confirmMonthEnd(){
   g.month++;g.day=1;g.earned=0;g.delivered=0;
   g.dailyEarned=0;g.dailySpent=0;g.dOrders=0;g.dBest=0;g.dMishap=0;g.prevNet=0;g.dayTimeLeft=C.dayDuration;
   modal=null;
-  if(g.month>C.maxMonths){invLiquidate();const c=Math.min(g.debt,Math.max(0,g.cash));g.cash-=c;g.debt-=c;const t=Math.min(g.debt,g.savings);g.savings-=t;g.debt-=t;finish(netWin());return;}
+  if(g.month>C.maxMonths){invLiquidate();const c=Math.min(g.debt,Math.max(0,g.cash));if(c>0){g.cash-=c;deductDebt(c)}const t=Math.min(g.debt,g.savings);if(t>0){g.savings-=t;deductDebt(t)}finish(netWin());return;}
   lifeNewDay();lifeRoll();
   save();startDayTimer();render();
 }
@@ -599,6 +637,9 @@ document.addEventListener('keydown',e=>{
     if(pausedLight||(modal&&modal.type==='pause'))resumeGame();
     else if(modal&&modal.type==='confirmHome')cancelHome();
     else if(modal&&modal.type==='settings'&&modal.from==='pause')closeSettings();
+    else if(e.key==='Escape'&&modal&&modal.type==='settings')closeSettings();
+    else if(e.key==='Escape'&&modal&&['hub','refuel','confirmEnd','milestone','event'].includes(modal.type)){modal=null;render();}
+    else if(e.key==='Escape'&&modal&&modal.type==='bj'&&BJ&&BJ.phase!=='play'&&BJ.phase!=='dealer'){bjLeave();}
     else if(canPause())pauseGame();
   }
 });
@@ -610,12 +651,13 @@ const FX={ps:[],run:false,last:0};
 function burst(n,colors,opt){
   const cv=document.getElementById('fx');if(!cv)return;
   opt=opt||{};
-  cv.width=innerWidth;cv.height=innerHeight;
+  if(cv.width!==innerWidth||cv.height!==innerHeight){cv.width=innerWidth;cv.height=innerHeight}
   const cx=opt.x!==undefined?opt.x:innerWidth/2,cy=opt.y!==undefined?opt.y:innerHeight*.38;
   for(let i=0;i<n;i++){
     const a=Math.random()*Math.PI*2,v=(opt.v||260)*(.35+Math.random()*.65);
     FX.ps.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(opt.up||160),life:0,max:900+Math.random()*700,s:4+(Math.random()*2|0)*2,c:colors[i%colors.length]});
   }
+  if(FX.ps.length>240)FX.ps.splice(0,FX.ps.length-240);
   if(!FX.run){FX.run=true;FX.last=gnow();requestAnimationFrame(fxStep)}
 }
 function fxStep(){
