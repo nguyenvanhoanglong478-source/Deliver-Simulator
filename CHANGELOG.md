@@ -5,6 +5,10 @@
 ## Tiếng Việt
 
 ### Các thay đổi gần nhất
+- **Thay toàn bộ hệ thống Icon sang bộ Pixel Mã nguồn mở (Streamline Pixel chủ đạo)**:
+  - Thay mới toàn bộ 45 icon giao diện trong `src/icons.js` bằng bộ **Streamline Pixel** (CC BY 4.0, lưới 32x32) làm chủ đạo (hamburger, hộp hàng, lợn đất, ngân hàng, máy arcade, xúc xắc, vé số, viên thuốc, điện thoại gửi tiền, kho báu vàng, cờ lê, ghim GPS...), bổ trợ bằng **HackerNoon Pixel Icon Library** (CC BY 4.0 — sao đặc/rỗng, mây mưa, cờ đích ca-rô, tạm dừng, tắt tiếng, mũi tên/chevron), **Pictogrammers Memory Icons** (Apache 2.0 — cốc bia pixel) và cây xăng pixel lượng tử hóa từ **Bootstrap Icons** (`fuel-pump-fill`, MIT), loại bỏ hoàn toàn icon tự vẽ.
+  - Thay các ký tự Unicode mũi tên/sao/tạm dừng (`▲`, `▼`, `◀`, `▶`, `★`, `⏸`) trong `src/render.js` sang icon pixel SVG, tách icon riêng `gps` cho GPS thông minh trong `src/logic.js`, nâng cấp 4 chất bài Blackjack (`src/blackjack.js`) sang lưới pixel 16x16 từ **Game Icons** (CC BY 3.0).
+  - Tạo mới hoàn toàn icon ứng dụng PWA & favicon (`src/icon-192.png`, `src/icon-512.png`) từ icon shipper xe máy **Streamline Pixel** trên nền khung arcade pixel sắc nét thay cho hình xe cũ, đồng thời cập nhật ghi công giấy phép trong `README.md`.
 - **Chuyển đổi Asset Pixel Mã nguồn mở (CC0 / MIT)**:
   - Thay mô hình xe máy (`src/bike.png`) và mô hình nhân vật lái xe ngồi trên yên (`src/rider.png` + lớp `build.py` nhúng `__RIDER__`) bằng bộ sprite **CC0 1.0** đồng bộ tỷ lệ trên OpenGameArt (*Motocross Trial Motorcycle Dirtbike* & *Simple 2D Human Paperdoll Ragdoll Rider Character*), phối đồng phục áo xanh shipper và túi hàng gắn đuôi xe.
   - Thay avatar chân dung tài xế trên HUD và trang Hồ sơ (`avatarHTML` trong `src/icons.js`) bằng chân dung **DiceBear Pixel Art (CC0 1.0)** 16x16 đổi màu mũ theo cài đặt tài xế.
@@ -74,6 +78,10 @@
 ## English
 
 ### Recent Changes
+- **Full Open-Source Pixel Icon System Overhaul (Streamline Pixel Primary)**:
+  - Replaced all 45 UI icons in `src/icons.js` using **Streamline Pixel** (CC BY 4.0, 32x32 retro pixel grid) as the primary set (food, cargo box, piggy bank, bank, arcade cabinet, dice, lottery ticket, medicine pill, mobile transfer, treasure chest, wrench, GPS pin, etc.), complemented by **HackerNoon Pixel Icon Library** (CC BY 4.0 — solid/outline stars, rain cloud, checkered flag, pause, mute, chevrons), **Pictogrammers Memory Icons** (Apache 2.0 — pixel beer mug), and a 24x24 pixel-quantized gas pump from **Bootstrap Icons** (`fuel-pump-fill`, MIT), eliminating the remaining custom-drawn icon.
+  - Replaced raw Unicode UI symbols (`▲`, `▼`, `◀`, `▶`, `★`, `⏸`) in `src/render.js` with crisp SVG pixel icons, gave Smart GPS its own `gps` pin in `src/logic.js`, and upgraded the 4 Blackjack card suits (`src/blackjack.js`) to 16x16 pixel-quantized **Game Icons** (CC BY 3.0).
+  - Regenerated PWA and browser favicon icons (`src/icon-192.png`, `src/icon-512.png`) from Streamline Pixel's delivery motorcycle glyph inside a crisp pixel arcade frame to replace the outdated bike icon, and updated license credits in `README.md`.
 - **Open-Source Pixel Art & Icon Asset Migration (CC0 / MIT)**:
   - Replaced the motorbike (`src/bike.png`) and seated rider character (`src/rider.png`, embedded via `__RIDER__` in `build.py`) with scale-matched **CC0 1.0** OpenGameArt assets (*Motocross Trial Motorcycle Dirtbike* and *Simple 2D Human Paperdoll Ragdoll Rider Character*), fitted with the green delivery jacket and rear cargo bag.
   - Replaced the HUD and profile portrait (`avatarHTML` in `src/icons.js`) with a **DiceBear Pixel Art (CC0 1.0)** 16x16 character avatar whose helmet color follows the driver's selection.

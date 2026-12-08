@@ -18,7 +18,7 @@ const BILLS=C.monthly.reduce((s,b)=>s+b.c,0);
 
 // ===== UPGRADES =====
 const UPGS=[
-  {id:'gps',   name:T('GPS thông minh','Smart GPS'),    icon:'flag',  cost:12e5,desc:T('-50% kẹt xe & hủy đơn. Phí 150K/tháng','-50% traffic jams & cancelled orders. Fee 150K/month'),cat:T('Phụ tùng','Parts'),fee:15e4},
+  {id:'gps',   name:T('GPS thông minh','Smart GPS'),    icon:'gps',   cost:12e5,desc:T('-50% kẹt xe & hủy đơn. Phí 150K/tháng','-50% traffic jams & cancelled orders. Fee 150K/month'),cat:T('Phụ tùng','Parts'),fee:15e4},
   {id:'insure',name:T('Bảo hiểm mở rộng','Extended insurance'),  icon:'bank',  cost:2e6, desc:T('-60% chi phí tai nạn. Phí 300K/tháng','-60% accident costs. Fee 300K/month'),cat:T('Phụ tùng','Parts'),fee:3e5},
   {id:'heat',  name:T('Túi giữ nhiệt','Insulated bag'),     icon:'bowl',  cost:8e5, desc:T('Đồ ăn +25%, hàng hóa -10% (chọn 1 trong 2 túi)','Food +25%, goods -10% (pick 1 of 2 bags)'),cat:T('Túi giao hàng','Delivery bags'),grp:'bag'},
   {id:'crate', name:T('Thùng hàng lớn','Large cargo box'),    icon:'box',   cost:12e5,desc:T('Hàng hóa +20%, đồ ăn -10% (chọn 1 trong 2 túi)','Goods +20%, food -10% (pick 1 of 2 bags)'),cat:T('Túi giao hàng','Delivery bags'),grp:'bag'},

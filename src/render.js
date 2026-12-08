@@ -3,7 +3,7 @@ const TUT=[
  {ic:'flag',t:T('MỤC TIÊU','GOAL'),b:T('Tiết kiệm 100 triệu trong 24 tháng. Cuối mỗi tháng có hóa đơn 6,5 triệu phải trả, nên đừng tiêu hết tiền mặt.','Save 100 million in 24 months. A 6.5 million bill is due at the end of every month, so don\'t spend all your cash.')},
  {ic:'box',t:T('NHẬN ĐƠN','TAKE ORDERS'),b:T('Chọn một trong các đơn hàng rồi chờ giao xong: xe chạy ngay trên thẻ đơn, mỗi lần chỉ giao một đơn. Bạn có thể bấm LÁCH -1.5s giữa chặng để tăng tốc. Đơn ghép trả nhiều hơn nhưng lâu và tốn hơn.','Pick an order and wait until it is delivered: your mini bike rides along the order card, one order at a time. Tap WEAVE -1.5s mid-trip to speed up. Combo orders pay even more but take longer and cost more.')},
  {ic:'fuel',t:T('THỂ LỰC VÀ XĂNG','STAMINA AND FUEL'),b:T('Hết xăng hoặc thể lực thì không giao được. Dùng NẠP XĂNG và NGỦ NGHỈ, nhưng ngủ tốn thời gian trong ngày.','You can\'t deliver with no fuel or stamina. Use REFUEL and SLEEP, but sleeping eats into the day.')},
- {ic:'cal',t:T('MỘT NGÀY GAME','A GAME DAY'),b:T('Mỗi ngày chạy từ 06:00 đến 22:00. Giờ cao điểm (11-13h, 17-19h) đơn trả thêm 25% nhưng dễ kẹt xe. Bấm ⏸ hoặc phím P để tạm dừng.','Each day runs from 06:00 to 22:00. At peak hours (11-13h, 17-19h) orders pay 25% more but traffic jams are likelier. Press ⏸ or the P key to pause.')},
+ {ic:'cal',t:T('MỘT NGÀY GAME','A GAME DAY'),b:T(`Mỗi ngày chạy từ 06:00 đến 22:00. Giờ cao điểm (11-13h, 17-19h) đơn trả thêm 25% nhưng dễ kẹt xe. Bấm ${ic('pause',14)} hoặc phím P để tạm dừng.`,`Each day runs from 06:00 to 22:00. At peak hours (11-13h, 17-19h) orders pay 25% more but traffic jams are likelier. Press ${ic('pause',14)} or the P key to pause.`)},
  {ic:'house',t:T('ĐỜI SỐNG','LIFE'),b:T('Bạn là người từ quê lên phố. Sức khỏe, gia đình và nợ nần cũng ảnh hưởng ván chơi: ốm thì không chạy xe, gia đình lo thì tinh thần xuống. Mở mục ĐỜI SỐNG để gửi tiền về quê, đầu tư hoặc trả nợ. Thỉnh thoảng sẽ có lời rủ rê, hãy cân nhắc.','You came to the city from the countryside. Health, family and debt also shape your run: when sick you can\'t ride, and a worried family drags you down. Open LIFE to send money home, invest or pay off debt. Now and then someone will tempt you, so think twice.')},
  {ic:'gear',t:T('NÂNG CẤP','UPGRADES'),b:T('Mua phụ tùng, túi giao hàng và động cơ ở mục NÂNG CẤP. Một số món loại trừ nhau, GPS và bảo hiểm tính phí hàng tháng. Gửi tiền tiết kiệm để nhận lãi mỗi ngày.','Buy parts, delivery bags and engines in UPGRADES. Some items exclude each other, and GPS and insurance charge a monthly fee. Put money in savings to earn interest every day.')}
 ];
@@ -54,7 +54,7 @@ function toggleBills(){
   _billsOpen=!_billsOpen;
   const d=document.getElementById('bills-detail'),a=document.getElementById('bills-arr'),h=document.getElementById('bills-hdr');
   if(d)d.style.display=_billsOpen?'block':'none';
-  if(a)a.textContent=_billsOpen?'▲':'▼';
+  if(a)a.innerHTML=ic(_billsOpen?'chevUp':'chevDown',14);
   if(h)h.classList.toggle('open',_billsOpen);
 }
 function rStart(){
@@ -75,7 +75,7 @@ function rStart(){
     </div>
     <div class="pxf">
       <div class="bills-hdr" id="bills-hdr" onclick="toggleBills()">
-        <span>${T('Chi phí mỗi tháng:','Monthly costs:')} <span style="color:var(--red)">${ff(BILLS)}</span></span><span id="bills-arr">▼</span>
+        <span>${T('Chi phí mỗi tháng:','Monthly costs:')} <span style="color:var(--red)">${ff(BILLS)}</span></span><span id="bills-arr">${ic('chevDown',14)}</span>
       </div>
       <div id="bills-detail" style="display:none">${br}
         <div class="bill-row"><span>${T('TỔNG CỘNG','TOTAL')}</span><span style="color:var(--red)">${ff(BILLS)}</span></div></div>
@@ -384,7 +384,7 @@ function rModal(){
       <div class="m-body">${P.b}</div>
       <div class="lbl" style="text-align:center">${modal.i+1}/${TUT.length}</div>
       <div class="rf-btns">
-        ${modal.i>0?`<button class="btn b-dim" onclick="modal.i--;render()">◀</button>`:`<button class="btn b-dim" onclick="${modal.from==='pause'?"modal={type:'pause'};render()":'tutDone()'}">${T('BỎ QUA','SKIP')}</button>`}
+        ${modal.i>0?`<button class="btn b-dim" onclick="modal.i--;render()" aria-label="${T('Trang trước','Previous page')}">${ic('chevLeft',16)}</button>`:`<button class="btn b-dim" onclick="${modal.from==='pause'?"modal={type:'pause'};render()":'tutDone()'}">${T('BỎ QUA','SKIP')}</button>`}
         ${last?`<button class="btn b-gr" onclick="${modal.from==='pause'?"modal={type:'pause'};render()":'tutDone()'}">${T('XONG','DONE')}</button>`:`<button class="btn b-gr" onclick="modal.i++;render()">${T('TIẾP','NEXT')} ▶</button>`}
       </div>
     </div></div>`;
@@ -414,8 +414,8 @@ function rModal(){
       <div class="set-row"><span class="m-h" style="color:var(--gold);margin:0">${T('NHẠC NỀN','MUSIC')}</span>
         <button class="btn sm ${AUD.on?'b-gr':'b-dim'}" onclick="toggleMusic()" aria-pressed="${AUD.on}">${AUD.on?T('BẬT','ON'):T('TẮT','OFF')}</button></div>
       <div class="set-row trk"><span>${T('Bài hát','Track')}</span><span class="trk-ctl">
-        <button class="btn sm b-dim" onclick="skipTrack(-1)" ${g.phase==='start'?'disabled':''} aria-label="${T('Bài trước','Previous track')}">◀</button>
-        <button class="btn sm b-dim" onclick="skipTrack(1)" ${g.phase==='start'?'disabled':''} aria-label="${T('Bài sau','Next track')}">▶</button></span></div>
+        <button class="btn sm b-dim" onclick="skipTrack(-1)" ${g.phase==='start'?'disabled':''} aria-label="${T('Bài trước','Previous track')}">${ic('chevLeft',16)}</button>
+        <button class="btn sm b-dim" onclick="skipTrack(1)" ${g.phase==='start'?'disabled':''} aria-label="${T('Bài sau','Next track')}">${ic('chevRight',16)}</button></span></div>
       <div class="lbl trk-name">${g.phase==='start'?T('Màn hình bắt đầu: nhạc cố định','Title screen: fixed music'):`${AUD.track+1}/${TRACKS.length} · ${TRACKS[AUD.track].n}`}</div>
       <div class="set-row"><span>${T('Âm lượng nhạc','Music volume')}</span><b id="vol-lbl">${Math.round(AUD.vol*100)}%</b></div>
       <input id="vol-slider" type="range" min="0" max="100" step="5" value="${Math.round(AUD.vol*100)}" oninput="setVolume(this.value)" aria-label="${T('Âm lượng nhạc nền','Music volume')}">
@@ -440,7 +440,7 @@ function rModal(){
   if(type==='refuel'){
     const i=rfInfo(),fm=fuelMax();
     return`<div class="rf-overlay" ${closeOv}><div class="pxf2 rf-box" role="dialog" aria-modal="true">
-      <div class="rf-title">${T('ĐỔ XĂNG','REFUEL')}</div>
+      <div class="rf-title">${ic('fuel',24)} ${T('ĐỔ XĂNG','REFUEL')}</div>
       <div class="rf-gauge"><span>${T('Bình xăng','Fuel tank')}</span>
         <div class="bar"><i id="rf-fill" class="or" style="width:${i.t/fm*100}%;opacity:.5"></i><i class="or" style="width:${g.fuel/fm*100}%"></i></div>
         <span class="lbl-v" id="rf-lbl">${i.t}/${fm}%</span></div>
@@ -467,7 +467,7 @@ function rModal(){
         <div class="day-row"><span>${T('Số đơn giao','Orders delivered')}</span><span>${modal.n}${modal.n?` <small>(${T('TB','avg')} ${fm(Math.round(earned/modal.n))})</small>`:''}</span></div>
         ${modal.best?`<div class="day-row"><span>${T('Đơn cao nhất','Best order')}</span><span style="color:var(--gold)">${ff(modal.best)}</span></div>`:''}
         <div class="day-row"><span>${T('Sự cố gặp phải','Mishaps')}</span><span style="color:${modal.mishap?'var(--red)':'var(--gr)'}">${modal.mishap||T('Không','None')}</span></div>
-        <div class="day-row"><span>${T('Đánh giá · Độ bền xe','Rating · Bike condition')}</span><span>${modal.stars.toFixed(1)}★ · ${Math.round(modal.hp)}%</span></div>
+        <div class="day-row"><span>${T('Đánh giá · Độ bền xe','Rating · Bike condition')}</span><span>${modal.stars.toFixed(1)}${ic('star',14)} · ${Math.round(modal.hp)}%</span></div>
         ${modal.prev!==null?`<div class="day-row"><span>${T('So với hôm qua','Vs. yesterday')}</span><span style="color:${net>=modal.prev?'var(--gr)':'var(--red)'}">${net>=modal.prev?'+':'-'}${ff(Math.abs(net-modal.prev))}</span></div>`:''}
       </div>
       <div class="interest">${ic('bank',20)} ${T(`LÃI TIẾT KIỆM ${rateStr}%:`,`SAVINGS INTEREST ${rateStr}%:`)} +${ff(interest)}<small>${T('Tiết kiệm:','Savings:')} ${ff(g.savings)}</small></div>
@@ -486,7 +486,7 @@ function rModal(){
       <div class="lbl" style="margin-bottom:8px">${T(`${del} đơn ${bl}`,`${del} orders ${bl}`)}</div>
       <div class="m-h" style="color:var(--gr)">${T('THU NHẬP','INCOME')}</div>
       <div class="month-row"><span>${T('Giao hàng','Deliveries')}</span><span style="color:var(--gr)">+${ff(earned)}</span></div>
-      ${bonus?`<div class="month-row"><span>${T('Thưởng hệ thống','System bonus')} ${bl} + ${T('đánh giá','rating')} ${modal.stars.toFixed(1)}★</span><span style="color:var(--gr)">+${ff(bonus)}</span></div>`:''}
+      ${bonus?`<div class="month-row"><span>${T('Thưởng hệ thống','System bonus')} ${bl} + ${T('đánh giá','rating')} ${modal.stars.toFixed(1)}${ic('star',14)}</span><span style="color:var(--gr)">+${ff(bonus)}</span></div>`:''}
       <div class="m-h" style="color:var(--red)">${T('CHI PHÍ','EXPENSES')}</div>
       ${billRows}
       <div class="bar" style="margin:14px 4px"><i class="${net>=0?'gr':'red'}" style="width:100%"></i></div>

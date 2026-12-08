@@ -103,15 +103,15 @@ function bjChase(){if(BJ&&BJ.phase==='done'){BJ.chase=true;render()}}
 function bjLoan(){takeLoan('hot');if(BJ)render()}
 
 // ---- drawing ----
+// Playing card suits derived from Game Icons (CC BY 3.0), quantized to crisp 16x16 pixel grid
 const BJ_SUIT=[
- ['..XXX..','..XXX..','XXXXXXX','XXXXXXX','XX.X.XX','...X...','..XXX..'],   // club
- ['...X...','..XXX..','.XXXXX.','XXXXXXX','.XXXXX.','..XXX..','...X...'],   // diamond
- ['.XX.XX.','XXXXXXX','XXXXXXX','.XXXXX.','..XXX..','...X...','.......'],   // heart
- ['...X...','..XXX..','.XXXXX.','XXXXXXX','XXXXXXX','...X...','..XXX..'],   // spade
+  '<path d="M6 2h4v1h-4zM5 3h6v1h-6zM5 4h6v1h-6zM5 5h6v1h-6zM4 6h8v1h-8zM3 7h11v1h-11zM2 8h12v1h-12zM2 9h12v1h-12zM2 10h12v1h-12zM3 11h3v1h-3zM7 11h2v1h-2zM10 11h3v1h-3zM7 12h2v1h-2zM6 13h4v1h-4z"/>',
+  '<path d="M7 1h2v1h-2zM7 2h2v1h-2zM6 3h4v1h-4zM5 4h6v1h-6zM5 5h6v1h-6zM4 6h8v1h-8zM2 7h12v1h-12zM2 8h12v1h-12zM4 9h8v1h-8zM5 10h6v1h-6zM5 11h6v1h-6zM6 12h4v1h-4zM7 13h2v1h-2zM7 14h2v1h-2z"/>',
+  '<path d="M3 2h4v1h-4zM9 2h4v1h-4zM2 3h12v1h-12zM2 4h12v1h-12zM2 5h12v1h-12zM2 6h12v1h-12zM2 7h12v1h-12zM3 8h10v1h-10zM3 9h10v1h-10zM4 10h8v1h-8zM5 11h6v1h-6zM6 12h4v1h-4zM7 13h2v1h-2z"/>',
+  '<path d="M7 2h2v1h-2zM7 3h2v1h-2zM6 4h4v1h-4zM5 5h6v1h-6zM4 6h8v1h-8zM3 7h10v1h-10zM2 8h11v1h-11zM2 9h12v1h-12zM3 10h10v1h-10zM3 11h10v1h-10zM7 12h2v1h-2zM6 13h4v1h-4z"/>',
 ];
 function bjSuit(s,px){
-  let r='';BJ_SUIT[s].forEach((row,y)=>{[...row].forEach((ch,x)=>{if(ch==='X')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`})});
-  return`<svg class="bj-su" width="${px}" height="${px}" viewBox="0 0 7 7" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${r}</svg>`;
+  return`<svg class="bj-su" width="${px}" height="${px}" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${BJ_SUIT[s]}</svg>`;
 }
 function bjCardHTML(c,hidden){
   if(hidden)return'<div class="bj-card back"></div>';
