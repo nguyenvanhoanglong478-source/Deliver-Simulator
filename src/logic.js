@@ -15,6 +15,7 @@ const C={
   },
 };
 const BILLS=C.monthly.reduce((s,b)=>s+b.c,0);
+const SWEET_LO=55,SWEET_HI=72;
 
 // ===== UPGRADES =====
 const UPGS=[
@@ -33,7 +34,6 @@ const UPGS=[
 const MS=[{at:25e6,reward:1e6},{at:5e7,reward:2e6},{at:75e6,reward:3e6}];   // savings milestones
 const DIST=[{n:T('GẦN','NEAR'),earn:.65,sta:.75,fuel:.6,t:6},{n:T('VỪA','MID'),earn:1,sta:1,fuel:1,t:10},{n:T('XA','FAR'),earn:1.4,sta:1.35,fuel:1.6,t:15}];   // t = base delivery seconds
 const DRIVE=[{n:T('CHẬM','SLOW'),risk:.4,fuel:.85,t:1.3},{n:T('THƯỜNG','NORMAL'),risk:1,fuel:1,t:1},{n:T('NHANH','FAST'),risk:1.8,fuel:1.2,t:.75}];   // t = time multiplier
-
 
 // ===== EVENTS =====
 const EVTS=[
@@ -56,7 +56,7 @@ function init(){
   g={
     cash:C.startCash,savings:0,month:1,day:1,
     stamina:100,fuel:100,vehicleHp:100,
-    stars:5.0,
+    stars:5.0,streak:0,
     dayTimeLeft:C.dayDuration,
     dailyEarned:0,dailySpent:0,dOrders:0,dBest:0,dMishap:0,prevNet:0,
     earned:0,delivered:0,totalDelivered:0,
@@ -85,6 +85,11 @@ function ff(n){return(n<0?'-':'')+Math.abs(Math.round(n)).toLocaleString(NUM_LOC
 function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
 function addLog(m,t='info'){g.log.unshift({m,t});if(g.log.length>20)g.log.pop()}
 function up(id){return !!(g.upgrades&&g.upgrades[id])}
+function streakBonusPct(s){return s>=8?15:s>=5?10:s>=3?5:0}
+function canBuyAnyUpg(){
+  if(g.vehicleHp<40)return true;
+  return UPGS.some(u=>!u.rep&&!g.upgrades[u.id]&&(!u.req||g.ms.includes(u.req))&&g.cash>=u.cost);
+}
 // GPS halves jams and cancellations; rush hour doubles jams; a worn bike breaks down more; riding fast raises accident/fine odds.
 function evtChance(e){
   let p=e.p;
@@ -97,20 +102,19 @@ function evtChance(e){
 function rollEvt(){let r=Math.random(),c=0;for(const e of EVTS){c+=evtChance(e);if(r<c)return e;}return null}
 // a failed delivery (no pay) cannot earn a customer tip, VIP bonus or reward: only bad events can still happen
 function rollEvtFor(earn){const e=rollEvt();return(e&&earn<=0&&e.t==='good')?null:e}
-function clearTmrs(){stopAllT()}
+function clearTmrs(){stopAllT();_dlvRafId&&cancelAnimationFrame(_dlvRafId);_dlvRafId=0}
+
 // ===== SAVE / LOAD (localStorage key btd_v2, same shape as older saves) =====
 let _saveWarned=false;
-// Only write states that are consistent: never mid-delivery/refuel (money moves at the end), never while a
-// day/month summary is pending (interest is already applied but not yet confirmed), never after the game ended.
 function canPersist(){
   if(!g||!g.phase)return false;
   if(['start','win','lose','anim-refuel'].includes(g.phase))return false;
-  if(modal&&(modal.type==='dayEnd'||modal.type==='monthEnd'))return false;   // life modals are saved with their pending choice discarded by restore()
+  if(modal&&(modal.type==='dayEnd'||modal.type==='monthEnd'))return false;
   return true;
 }
 function save(){
   if(!canPersist())return;
-  const fixed=repairState(g);if(fixed.length)console.warn('[btd] repaired state fields:',fixed.join(', '));   // never write a broken state
+  const fixed=repairState(g);if(fixed.length)console.warn('[btd] repaired state fields:',fixed.join(', '));
   try{localStorage.setItem('btd_v2',JSON.stringify(g));}
   catch(e){if(!_saveWarned){_saveWarned=true;toast(T('KHÔNG LƯU ĐƯỢC TIẾN TRÌNH TRÊN TRÌNH DUYỆT NÀY','CAN\'T SAVE PROGRESS IN THIS BROWSER'),'warn');}}
 }
@@ -118,7 +122,6 @@ function load(){try{const s=localStorage.getItem('btd_v2');return s?JSON.parse(s
 function saneSave(s){
   return !!s&&typeof s==='object'&&['cash','savings','month','day','stamina','fuel','vehicleHp'].every(k=>Number.isFinite(s[k]));
 }
-// A save can be taken in the shop, the profile screen or mid-sleep; any of those resumes on the main screen.
 function hasSave(){const s=load();return saneSave(s)&&!['start','win','lose'].includes(s.phase)}
 function restore(s){
   const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(v)?v:lo));
@@ -129,9 +132,9 @@ function restore(s){
   g.month=clamp(g.month,1,C.maxMonths);g.day=clamp(g.day,1,C.daysPerMonth);
   g.dayTimeLeft=clamp(g.dayTimeLeft,1,C.dayDuration);
   g.cash=Math.round(g.cash);g.savings=Math.max(0,Math.round(g.savings));
-  ['dailyEarned','dailySpent','dOrders','dBest','dMishap','prevNet','earned','delivered','totalDelivered'].forEach(k=>{g[k]=Number.isFinite(g[k])?g[k]:0});
+  ['dailyEarned','dailySpent','dOrders','dBest','dMishap','prevNet','earned','delivered','totalDelivered','streak'].forEach(k=>{g[k]=Number.isFinite(g[k])?Math.max(k==='prevNet'?-1e13:0,Math.round(g[k])):0});
   g.rainToday=!!g.rainToday;
-  const od=g.upgrades,nu={};   // older saves: map retired upgrades onto the new ones
+  const od=g.upgrades,nu={};
   Object.keys(od).forEach(k=>{const u=UPGS.find(x=>x.id===k);if(u&&!u.rep&&od[k])nu[k]=true});
   if(od.engine)nu.turbo=true;if(od.heatbag)nu.heat=true;
   if(od.tires)g.cash+=15e5;if(od.tank)g.cash+=2e6;
@@ -144,15 +147,19 @@ function restore(s){
   clearTmrs();modal=null;DLV=null;g.activeAnim=null;g.phase='game';
 }
 function earnMult(){return g.vehicleHp>=70?1:g.vehicleHp>=50?.85:g.vehicleHp>=30?.7:.55}
+
 // ===== ORDERS =====
-function hourOf(){return 6+16*(1-g.dayTimeLeft/C.dayDuration)}   // a game day runs 06:00-22:00
+function hourOf(){return 6+16*(1-g.dayTimeLeft/C.dayDuration)}
 function isPeak(){const h=hourOf();return(h>=11&&h<13)||(h>=17&&h<19)}
 function dayPart(){const h=hourOf();return h<8?'dawn':h<17?'day':h<19.5?'dusk':'night'}
-// sun / moon travel along an arc over the day; returns inline position for #hscene .sun
-function sunPos(){const p=Math.min(1,Math.max(0,(hourOf()-6)/16)),y=62-Math.sin(p*Math.PI)*46;return`left:${(6+p*80).toFixed(1)}%;top:${y.toFixed(0)}px`}
+function sunPos(){const p=Math.min(1,Math.max(0,(hourOf()-6)/16)),y=58-Math.sin(p*Math.PI)*42;return`left:${(6+p*80).toFixed(1)}%;top:${y.toFixed(0)}px`}
 function sceneSync(){
   const sc=document.getElementById('hscene');if(!sc)return;
-  sc.dataset.t=dayPart();const s=sc.querySelector('.sun');if(s)s.style.cssText=sunPos();
+  sc.dataset.t=dayPart();sc.dataset.spd=String(g.drive);
+  sc.classList.toggle('go',!!DLV);
+  sc.classList.toggle('rainy',!!g.rainToday);
+  sc.classList.toggle('worn',g.vehicleHp<30);
+  const s=sc.querySelector('.sun');if(s)s.style.cssText=sunPos();
 }
 function fmH(){const h=hourOf(),H=Math.floor(h),M=Math.floor((h-H)*6)*10;return(H<10?'0':'')+H+':'+(M<10?'0':'')+M}
 function genOffer(peak){
@@ -169,7 +176,7 @@ function offerCost(o){
   const fuel=job.fuel*d.fuel*cb*DRIVE[g.drive].fuel*(up('eco')?.55:up('turbo')?1.35:1);
   return{sta:Math.max(4,Math.round(sta)),fuel:Math.max(1,Math.round(fuel))};
 }
-function offerTime(o){return Math.max(3,Math.round(DIST[o.dist].t*DRIVE[g.drive].t*(o.rush?.8:1)*(o.combo?C.comboTime:1)*(up('eco')?1.1:up('turbo')?.75:1)))}   // delivery seconds
+function offerTime(o){return Math.max(3,Math.round(DIST[o.dist].t*DRIVE[g.drive].t*(o.rush?.8:1)*(o.combo?C.comboTime:1)*(up('eco')?1.1:up('turbo')?.75:1)))}
 function offerPay(o){
   let e=o.base;
   if(g.rainToday)e*=.6;
@@ -197,14 +204,13 @@ function setDrive(i){
   if(modal||g.activeAnim||g.phase!=='game'||![0,1,2].includes(i))return;
   g.drive=i;save();render();
 }
-// Write the state with this order's costs already paid, so a reload mid-delivery cannot refund them.
 function persistNow(patch){try{localStorage.setItem('btd_v2',JSON.stringify(Object.assign({},g,{phase:'game',activeAnim:null},patch||{})))}catch(e){}}
 function fuelMax(){return 100}
 
 // ===== DAY TIMER =====
 function startDayTimer(){
   stopT(dayTmr);
-  dayTmr=every(1000,()=>{if(!modal)dayStep()});   // popups (refuel, day/month end, tutorial) freeze the day; deliveries and sleeping use it up
+  dayTmr=every(1000,()=>{if(!modal)dayStep()});
 }
 function dayStep(){
   const busy=!!DLV||g.phase==='anim-refuel';
@@ -214,19 +220,19 @@ function dayStep(){
   const ck=document.getElementById('clk');
   if(ck){const pk=isPeak();ck.textContent=fmH();ck.classList.toggle('peak',pk)}
   if(g.dayTimeLeft%5===0)sceneSync();
-  if(g.dayTimeLeft>0&&g.dayTimeLeft%10===0)save();   // keeps the clock when the tab is closed mid-day
-  if(g.dayTimeLeft<=0&&!busy){stopT(dayTmr);triggerDayEnd();return false}   // a delivery in progress finishes first
+  if(g.dayTimeLeft>0&&g.dayTimeLeft%10===0)save();
+  if(g.dayTimeLeft<=0&&!busy){stopT(dayTmr);triggerDayEnd();return false}
   return true;
 }
 function fmT(s){const m=Math.floor(s/60);const sc=s%60;return`${m}:${sc<10?'0':''}${sc}`}
 
-const HOLD_MS=1500;   // how long a finished refuel / sleep screen stays before returning to the game
+const HOLD_MS=1500;
 // ===== ACTIONS =====
 function startGame(fresh){
   if(!fresh){const s=load();if(saneSave(s)&&!['start','win','lose'].includes(s.phase)){restore(s);lifeResume();startDayTimer();render();toast(T('GAME CŨ ĐÃ TẢI!','SAVED GAME LOADED!'));return;}}
-  if(fresh){const old=load(),keep=(old&&old.profile)||g.profile;init();g.profile=Object.assign(defProfile(),keep);}   // every stat back to its starting value, driver profile kept
+  if(fresh){const old=load(),keep=(old&&old.profile)||g.profile;init();g.profile=Object.assign(defProfile(),keep);}
   g.phase='game';addLog(T('Bắt đầu hành trình!','Journey begins!'),'info');
-  startDayTimer();save();render();   // save now so a reload cannot bring the old game back
+  startDayTimer();save();render();
 }
 
 function doDelivery(i){
@@ -239,6 +245,7 @@ function doDelivery(i){
   const earn=offerPay(o);
   g.offers[i]=genOffer(isPeak());
   persistNow();
+  floatText(`-${c.sta} ${T('TL','STA')} · -${c.fuel}%`,'or');
   startDelivery(i,o,earn);
 }
 
@@ -247,7 +254,7 @@ function doRefuel(){
   if(modal||g.activeAnim||g.phase!=='game')return;
   if(g.fuel>=fuelMax()-2){toast(T('BÌNH ĐÃ GẦN ĐẦY!','TANK IS ALMOST FULL!'));return;}
   const maxAdd=Math.min(fuelMax()-g.fuel,Math.floor(Math.max(0,g.cash)/rfUnit()));
-  modal={type:'refuel',target:g.fuel+Math.max(0,maxAdd)};   // default to max affordable fuel
+  modal={type:'refuel',target:g.fuel+Math.max(0,maxAdd)};
   render();
 }
 function rfPreset(mode){
@@ -294,15 +301,14 @@ function rfConfirm(){
     if(g.activeAnim.timeLeft<=0){
       stopT(animTmr);
       g.fuel=val;
-      const f=document.getElementById('fuel-fill'),p=document.getElementById('fuel-pct');   // make sure the gauge really shows the finished tank
+      const f=document.getElementById('fuel-fill'),p=document.getElementById('fuel-pct');
       if(f)f.style.width=val+'%';if(p)p.textContent=val+'%';
       addLog(T('Đổ xăng +','Refuel +')+fillable+'%: -'+ff(cost),'cost');
-      after(HOLD_MS,()=>{if(g.phase!=='anim-refuel')return;g.activeAnim=null;g.phase='game';save();render();});   // let the full tank sit on screen for a moment
+      after(HOLD_MS,()=>{if(g.phase!=='anim-refuel')return;g.activeAnim=null;g.phase='game';save();render();});
     }
   });
 }
 
-// Cosmetic only: the gauge fills with a CSS transition and the percentage counts up smoothly; the real fuel is set when the timer ends.
 function refuelVisual(a,b,ms){
   const t0=gnow();
   (function step(){
@@ -341,7 +347,7 @@ function stopSleep(){
 }
 function askEndDay(){
   if(modal||g.activeAnim||g.phase!=='game')return;
-  modal={type:'confirmEnd'};render();   // always ask once before the day ends
+  modal={type:'confirmEnd'};render();
 }
 function startClick(fresh){
   startGame(fresh);
@@ -374,6 +380,7 @@ function doSave(a){
   if(amt<=0||amt>g.cash){toast(T('KHÔNG ĐỦ TIỀN!','NOT ENOUGH MONEY!'),'bad');return;}
   g.cash-=amt;g.savings+=amt;
   addLog(T('Gửi tiết kiệm: +','Deposited to savings: +')+ff(amt),'save');
+  floatText(`+${fm(amt)} ${T('TIẾT KIỆM','SAVED')}`,'gold');
   if(netWin()){finish(true);return;}
   const ms=checkMilestones();if(ms.length)modal={type:'milestone',list:ms};
   save();render();
@@ -391,6 +398,7 @@ function doWd(a){
   if(amt<=0||amt>g.savings){toast(T('KHÔNG ĐỦ SỐ DƯ!','INSUFFICIENT BALANCE!'),'bad');return;}
   g.savings-=amt;g.cash+=amt;
   addLog(T('Rút tiết kiệm: ','Withdrew from savings: ')+ff(amt),'info');
+  floatText(`+${fm(amt)}`,'cy');
   save();render();
 }
 
@@ -414,38 +422,78 @@ function buyUpgrade(id){
     g.upgrades[u.id]=true;
   }
   addLog(T(`Mua ${u.name}: -${ff(u.cost)}`,`Bought ${u.name}: -${ff(u.cost)}`),'cost');
-  save();render();toast(T('ĐÃ MUA!','PURCHASED!'));
+  save();render();
+  burst(16,FX_COIN,{y:innerHeight*.25});
+  const bc=document.querySelector('.bike-card');if(bc){bc.classList.add('flash');setTimeout(()=>bc.classList.remove('flash'),420)}
+  toast(T('ĐÃ MUA!','PURCHASED!'));
 }
 
-// ===== DELIVERY (progress bar inside the order card; no mini-games) =====
-// One order at a time. Costs are paid at the start (and persisted), the pay and any random event arrive at the end.
-let DLV=null,RVNEW=null;   // DLV {i,o,earn,start,dur,ups}: module state only, never saved, so a reload cannot refund the order. RVNEW: review that just arrived (highlighted 3 s)
+// ===== DELIVERY (60 FPS smooth progress bar inside the order card + sweet-spot weave) =====
+let DLV=null,RVNEW=null,_dlvRafId=0,_dlvLastSec=-1;
 function dlvLeft(){return DLV?Math.max(0,DLV.dur-(gnow()-DLV.start)/1000):0}
 function startDelivery(i,o,earn){
-  DLV={i,o,earn,start:gnow(),dur:offerTime(o),ups:Object.assign({},g.upgrades),boosted:false};   // upgrades bought mid-delivery only count from the next order
+  DLV={i,o,earn,start:gnow(),dur:offerTime(o),ups:Object.assign({},g.upgrades),boosted:false,sweetHit:false};
   g.activeAnim={type:'deliver'};
+  _dlvLastSec=-1;
   render();
   dlvTmr=every(100,dlvTick);
+  dlvRafStart();
 }
-function dlvTick(){
+function dlvPaint(){
   if(!DLV)return;
   const left=dlvLeft(),p=Math.min(100,(1-left/DLV.dur)*100);
   const b=document.getElementById('dl-bar'),t=document.getElementById('dl-t'),bk=document.getElementById('dl-bike'),bs=document.getElementById('dl-boost');
-  if(b)b.style.width=p+'%';
-  if(bk)bk.style.left=p+'%';
-  if(t)t.textContent=Math.ceil(left)+'s';
-  if(bs)bs.disabled=DLV.boosted||g.stamina<2||p<15||p>85;
-  if(left<=0){if(modal)return;stopT(dlvTmr);completeDelivery()}   // wait while a popup (life hub, settings) is open
+  if(b)b.style.width=p.toFixed(2)+'%';
+  if(bk)bk.style.left=p.toFixed(2)+'%';
+  const sec=Math.ceil(left);
+  if(t&&sec!==_dlvLastSec){_dlvLastSec=sec;t.textContent=sec+'s'}
+  if(bs){
+    const sw=!DLV.boosted&&p>=SWEET_LO&&p<=SWEET_HI;
+    bs.disabled=DLV.boosted||p<15||p>85||(!sw&&g.stamina<2);
+    bs.classList.toggle('in-sweet',sw);
+    if(!DLV.boosted){
+      const lbl=sw?T('LÁCH CHUẨN!','PERFECT!'):T('LÁCH -1.5s','WEAVE -1.5s');
+      if(bs.textContent!==lbl)bs.textContent=lbl;
+    }
+  }
+}
+function dlvRafStart(){
+  if(_dlvRafId)cancelAnimationFrame(_dlvRafId);
+  (function step(){
+    if(!DLV||g.phase!=='game'){_dlvRafId=0;return}
+    if(!GT.paused)dlvPaint();
+    _dlvRafId=requestAnimationFrame(step);
+  })();
+}
+function dlvTick(){
+  if(!DLV)return;
+  dlvPaint();
+  if(dlvLeft()<=0){if(modal)return;stopT(dlvTmr);if(_dlvRafId){cancelAnimationFrame(_dlvRafId);_dlvRafId=0}completeDelivery()}
 }
 function dlvBoost(){
-  if(!DLV||DLV.boosted||modal||g.phase!=='game'||g.stamina<2)return;
+  if(!DLV||DLV.boosted||modal||g.phase!=='game')return;
   const p=(1-dlvLeft()/DLV.dur)*100;
   if(p<15||p>85)return;
-  g.stamina=Math.max(0,g.stamina-2);
-  DLV.dur=Math.max(2,DLV.dur-1.5);
+  const sw=p>=SWEET_LO&&p<=SWEET_HI;
+  if(!sw&&g.stamina<2)return;
+  if(sw){
+    const tip=Math.round(DLV.earn*.1);
+    DLV.dur=Math.max(2,DLV.dur-2.5);
+    DLV.earn+=tip;
+    DLV.sweetHit=true;
+    sfx('win');burst(16,FX_COIN);
+    floatText(T(`LÁCH CHUẨN! -2.5s +${fm(tip)}`,`PERFECT! -2.5s +${fm(tip)}`),'gold');
+    const er=document.getElementById('dl-earn');if(er)er.innerHTML=money(DLV.earn);
+  }else{
+    g.stamina=Math.max(0,g.stamina-2);
+    DLV.dur=Math.max(2,DLV.dur-1.5);
+    sfx('coin');burst(8,FX_COIN);
+    floatText(T('-1.5s · -2 TL','-1.5s · -2 STA'),'cy');
+  }
   DLV.boosted=true;
-  sfx('coin');burst(8,FX_COIN);
-  const b=document.getElementById('dl-boost');if(b){b.disabled=true;b.textContent=T('ĐÃ LÁCH!','BOOSTED!')}
+  boostScene(sw?750:500);
+  const b=document.getElementById('dl-boost');
+  if(b){b.disabled=true;b.classList.remove('in-sweet');b.textContent=sw?T('CHUẨN!','PERFECT!'):T('ĐÃ LÁCH!','BOOSTED!')}
   const sb=document.getElementById('sta-bar'),sv=document.getElementById('sta-val');
   if(sb){sb.style.width=g.stamina+'%';sb.className=meterColor(g.stamina,25,50)}
   if(sv)sv.textContent=g.stamina;
@@ -454,13 +502,26 @@ function dlvBoost(){
 }
 function completeDelivery(){
   const{o,earn}=DLV,job=C.jobs[o.type];
-  const nowUps=g.upgrades;g.upgrades=DLV.ups;   // the order is settled with the upgrades it started with
+  const nowUps=g.upgrades;g.upgrades=DLV.ups;
   const evt=rollEvtFor(earn),res=evt?evt.fn(earn):null;
   if(res&&res.hp&&up('tire2'))res.hp=Math.round(res.hp*.6);
-  const paid=res&&res.skip?0:earn;          // "khách hủy" means no income for this order
+  const paidBase=res&&res.skip?0:earn;
+  const badOrSkip=!!(res&&res.skip)||(!!evt&&evt.t==='bad');
+  let streakBonus=0;
+  if(badOrSkip){g.streak=0}
+  else if(paidBase>0){
+    g.streak=(g.streak||0)+1;
+    const pct=streakBonusPct(g.streak);
+    if(pct>0)streakBonus=Math.round(paidBase*pct/100);
+  }
+  const paid=paidBase+streakBonus;
   const ok=(g.vehicleHp<30||(evt&&evt.t==='bad'))?1:2;
   RVNEW=(res&&res.skip)?null:addReview(ok,job);
-  if(paid>0){g.dOrders++;g.dBest=Math.max(g.dBest,paid);g.cash+=paid;g.earned+=paid;g.dailyEarned+=paid;g.fin.earn+=paid;burst(26,FX_COIN);sfx('coin')}
+  if(paid>0){
+    g.dOrders++;g.dBest=Math.max(g.dBest,paid);g.cash+=paid;g.earned+=paid;g.dailyEarned+=paid;g.fin.earn+=paid;
+    burst(streakBonus?34:26,FX_COIN);sfx('coin');
+    floatText(`+${fm(paid)}${streakBonus?` (x${g.streak} +${streakBonusPct(g.streak)}%)`:''}`,streakBonus?'gold':'gr');
+  }
   if(!(res&&res.skip)){
     g.delivered++;g.totalDelivered++;
     const heavy=o.dist===2||o.combo||(up('turbo')&&o.dist===1);
@@ -476,10 +537,10 @@ function completeDelivery(){
     if(res.sta)g.stamina=Math.max(0,g.stamina+res.sta);
     if(res.cash){g.cash+=res.cash;if(res.cash>0){g.dailyEarned+=res.cash;g.fin.earn+=res.cash}else{g.dailySpent+=Math.abs(res.cash);g.fin.accident+=Math.abs(res.cash)}}
     addLog(`${evt.ti}: ${res.msg}`,evt.t==='good'?'earn':evt.t==='bad'?'cost':'info');
-    if(evt.t==='bad'){sfx('bad');g.dMishap++}
+    if(evt.t==='bad'){sfx('bad');g.dMishap++;shakeScene();floatText(res.cash<0?`-${fm(Math.abs(res.cash))}`:T('SỰ CỐ!','MISHAP!'),'red')}
     modal={type:'event',evt,res};
   }
-  addLog(`${job.name}${o.combo?T(' ghép',' combo'):''}: ${paid>0?'+'+ff(paid):T('không có thu nhập','no income')}`,paid>0?'earn':'cost');
+  addLog(`${job.name}${o.combo?T(' ghép',' combo'):''}: ${paid>0?'+'+ff(paid)+(streakBonus?` (streak x${g.streak})`:''):T('không có thu nhập','no income')}`,paid>0?'earn':'cost');
   g.upgrades=nowUps;
   DLV=null;g.activeAnim=null;
   save();
@@ -487,7 +548,6 @@ function completeDelivery(){
   render();
   if(RVNEW){const r=RVNEW;after(3000,()=>{if(RVNEW===r){RVNEW=null;const e=document.getElementById('rv-last');if(e)e.classList.remove('rv-new')}})}
 }
-
 
 // ===== DAY END =====
 function finish(win){
@@ -503,21 +563,20 @@ function triggerDayEnd(){
   const interest=Math.floor(g.savings*C.dailyInterest);
   g.savings+=interest;g.fin.otherIn=(g.fin.otherIn||0)+interest;
   if(netWin()){finish(true);return;}
-  const inv=invDayEnd(),lot=lottoDraw();
   const ms=checkMilestones();sfx('day');
-  modal={type:'dayEnd',earned:g.dailyEarned,spent:g.dailySpent,interest,day:g.day,ms,inv,lot,n:g.dOrders,best:g.dBest,mishap:g.dMishap,prev:g.day>1?g.prevNet:null,stars:g.stars,hp:g.vehicleHp};
+  modal={type:'dayEnd',earned:g.dailyEarned,spent:g.dailySpent,interest,day:g.day,ms,n:g.dOrders,best:g.dBest,mishap:g.dMishap,prev:g.day>1?g.prevNet:null,stars:g.stars,hp:g.vehicleHp};
   render();
 }
 
 function confirmDayEnd(){
-  g.prevNet=g.dailyEarned-g.dailySpent;g.dOrders=0;g.dBest=0;g.dMishap=0;g.dailyEarned=0;g.dailySpent=0;g.wasRain=g.rainToday;g.rainToday=false;modal=null;
+  g.prevNet=g.dailyEarned-g.dailySpent;g.dOrders=0;g.dBest=0;g.dMishap=0;g.dailyEarned=0;g.dailySpent=0;g.streak=0;g.wasRain=g.rainToday;g.rainToday=false;modal=null;
   if(g.day>=C.daysPerMonth){triggerMonthEnd();return;}
   advanceDay();save();
 }
 
 function monthBonus(del){
   let b=del>=480?35e5:del>=360?2e6:del>=240?1e6:0;
-  if(del>=120)b+=g.stars>=4.5?1e6:g.stars>=4?5e5:0;   // good ratings pay extra
+  if(del>=120)b+=g.stars>=4.5?1e6:g.stars>=4?5e5:0;
   return b;
 }
 function billsTotal(){return BILLS+UPGS.reduce((n,u)=>n+(u.fee&&g.upgrades[u.id]?u.fee:0),0)}
@@ -535,32 +594,68 @@ function confirmMonthEnd(){
   familyMonthEnd();debtMonthEnd();
   if(bonus>0){g.fin.otherIn=(g.fin.otherIn||0)+bonus;addLog(T('Thưởng hệ thống: +','System bonus: +')+ff(bonus),'earn')}
   addLog(T('Chi phí tháng ','Month ')+g.month+T(': -',' expenses: -')+ff(bills),'cost');
-  if(g.cash<0&&g.savings>0){   // bills come out of savings before the player is declared broke
+  if(g.cash<0&&g.savings>0){
     const t=Math.min(g.savings,-g.cash);g.savings-=t;g.cash+=t;
     addLog(T('Rút tiết kiệm '+ff(t)+' để trả chi phí tháng','Withdrew '+ff(t)+' from savings to pay monthly expenses'),'info');
   }
   if(g.cash<-2e6||g.endWhy==='debt'){finish(false);return;}
-  g.month++;g.day=1;g.earned=0;g.delivered=0;
+  g.month++;g.day=1;g.earned=0;g.delivered=0;g.streak=0;
   g.dailyEarned=0;g.dailySpent=0;g.dOrders=0;g.dBest=0;g.dMishap=0;g.prevNet=0;g.dayTimeLeft=C.dayDuration;
   modal=null;
-  if(g.month>C.maxMonths){invLiquidate();const c=Math.min(g.debt,Math.max(0,g.cash));if(c>0){g.cash-=c;deductDebt(c)}const t=Math.min(g.debt,g.savings);if(t>0){g.savings-=t;deductDebt(t)}finish(netWin());return;}
+  if(g.month>C.maxMonths){const c=Math.min(g.debt,Math.max(0,g.cash));if(c>0){g.cash-=c;deductDebt(c)}const t=Math.min(g.debt,g.savings);if(t>0){g.savings-=t;deductDebt(t)}finish(netWin());return;}
   lifeNewDay();lifeRoll();
   save();startDayTimer();render();
 }
 
 function resetGame(){const p=g.profile;try{localStorage.removeItem('btd_v2');}catch(e){}init();if(p)g.profile=p;g.phase='start';render();}
 
-// ===== TOAST =====
-let _tTmr;
+// ===== TOAST & FLOATING DELTAS & SCENE FX =====
+let _tTmr,_boostTmr,_shakeTmr;
 function toast(msg,t=''){
   const el=document.getElementById('toast');if(!el)return;
   el.textContent=msg;el.className=(t?t+' ':'')+' show';if(t==='bad'||t==='warn')sfx('bad');
   clearTimeout(_tTmr);_tTmr=setTimeout(()=>el.classList.remove('show'),2500);
 }
+function floatText(txt,cls){
+  let wrap=document.getElementById('fx-float');
+  if(!wrap){wrap=document.createElement('div');wrap.id='fx-float';document.body.appendChild(wrap)}
+  const d=document.createElement('div');
+  d.className='flt '+(cls||'gr');
+  d.textContent=txt;
+  wrap.appendChild(d);
+  setTimeout(()=>d.remove(),950);
+}
+function boostScene(ms){
+  const sc=document.getElementById('hscene');if(!sc)return;
+  sc.classList.add('boosting');
+  clearTimeout(_boostTmr);
+  _boostTmr=setTimeout(()=>{const s=document.getElementById('hscene');if(s)s.classList.remove('boosting')},ms||600);
+}
+function shakeScene(){
+  const sc=document.getElementById('hscene');if(!sc)return;
+  sc.classList.remove('shake-hit');void sc.offsetWidth;sc.classList.add('shake-hit');
+  clearTimeout(_shakeTmr);
+  _shakeTmr=setTimeout(()=>{const s=document.getElementById('hscene');if(s)s.classList.remove('shake-hit')},320);
+}
+function animateModalNums(){
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const els=document.querySelectorAll('.num-anim[data-val]');
+  if(!els.length)return;
+  const t0=performance.now(),dur=320;
+  (function step(now){
+    const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);
+    els.forEach(el=>{
+      const v=parseFloat(el.dataset.val)||0,pre=el.dataset.pre||'';
+      el.textContent=pre+ff(Math.round(v*e));
+    });
+    if(k<1)requestAnimationFrame(step);
+  })(t0);
+}
 
-// ===== RENDER =====
+// ===== RENDER (anti-flicker: preserves running #hscene DOM node across game updates) =====
 function render(){
   const root=document.getElementById('root');if(!root)return;
+  const prevScene=(g.phase==='game')?document.getElementById('hscene'):null;
   let h='';
   if(g.phase==='start')h=rStart();
   else if(g.phase==='anim-refuel')h=rRefuelAnim();
@@ -571,17 +666,28 @@ function render(){
   else if(g.phase==='lose')h=rEnd(false);
   else h=rGame();
   root.innerHTML=h+(modal?rModal():'');
+  if(prevScene&&g.phase==='game'){
+    const fresh=document.getElementById('hscene');
+    if(fresh){
+      prevScene.className=fresh.className;
+      prevScene.dataset.t=fresh.dataset.t;
+      prevScene.dataset.spd=fresh.dataset.spd;
+      const os=prevScene.querySelector('.sun'),ns=fresh.querySelector('.sun');
+      if(os&&ns)os.style.cssText=ns.style.cssText;
+      const or=prevScene.querySelector('.bike-rig'),nr=fresh.querySelector('.bike-rig');
+      if(or&&nr&&or.innerHTML!==nr.innerHTML)or.innerHTML=nr.innerHTML;
+      fresh.replaceWith(prevScene);
+    }
+  }
+  if(modal&&(modal.type==='dayEnd'||modal.type==='monthEnd'))animateModalNums();
+  if(DLV&&g.phase==='game'&&!_dlvRafId)dlvRafStart();
   sndBtnSync();musicSync();
 }
 
-
-// Save when the tab is hidden or closed (canPersist() skips unsafe moments).
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
 window.addEventListener('pagehide',()=>save());
 
 // ===== PAUSE =====
-// Everything runs on the game clock (loop.js), so pausing = freezing that clock. Screens that patch the DOM directly
-// (delivery / refuel / sleep animations) get a light overlay instead of a modal, because a re-render would reset them.
 let pausedLight=false;
 function canPause(){
   if(!g||modal||GT.paused)return false;
@@ -598,7 +704,6 @@ function showLightPause(){
   if(o){o.innerHTML=`<div class="pxf2 modal"><div class="m-title" style="color:var(--gold)">${ic('pause',28)} ${T('TẠM DỪNG','PAUSED')}</div><div class="lbl" style="text-align:center">${T('Thời gian đang dừng.','Time is paused.')}</div><button class="btn b-gr blk" onclick="resumeGame()">${T('TIẾP TỤC','RESUME')}</button><button class="btn b-dim blk" style="margin-top:8px" onclick="askHome()">${T('VỀ MÀN HÌNH BẮT ĐẦU','BACK TO START SCREEN')}</button></div>`;o.hidden=false}
   pauseBtnSync();
 }
-// Back to the start screen from the pause menu. The game stays saved (continue with TIẾP TỤC); an order in progress is cancelled.
 function askHome(){
   const light=pausedLight;
   if(light){pausedLight=false;const o=document.getElementById('pause-ov');if(o){o.hidden=true;o.innerHTML=''}}
@@ -615,8 +720,8 @@ function goHome(){
   const ph=g.phase;
   modal=null;pausedLight=false;
   const o=document.getElementById('pause-ov');if(o){o.hidden=true;o.innerHTML=''}
-  stopAllT();DLV=null;g.activeAnim=null;
-  if(ph==='game'||ph==='anim-sleep')save();   // an unfinished delivery/refuel is not saved, like a reload
+  stopAllT();if(_dlvRafId){cancelAnimationFrame(_dlvRafId);_dlvRafId=0}DLV=null;g.activeAnim=null;
+  if(ph==='game'||ph==='anim-sleep')save();
   setPaused(false);g.phase='start';render();pauseBtnSync();
 }
 function resumeGame(){
@@ -644,9 +749,9 @@ document.addEventListener('keydown',e=>{
   }
 });
 
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&canPause())pauseGame()});   // switching tabs pauses the game
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&canPause())pauseGame()});
 
-// ===== EFFECTS: pixel particles on a full-screen canvas (follows the game clock, so pausing freezes them) =====
+// ===== EFFECTS: pixel particles on a full-screen canvas =====
 const FX={ps:[],run:false,last:0};
 function burst(n,colors,opt){
   const cv=document.getElementById('fx');if(!cv)return;

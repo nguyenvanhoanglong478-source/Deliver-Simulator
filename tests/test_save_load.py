@@ -19,8 +19,8 @@ with sync_playwright() as p:
     ok('save taken while in shop',json.loads(pg.evaluate("localStorage.getItem('btd_v2')"))['phase']=='upgrade')
     cont(); ok('continue after upgrade keeps cash/upgrade',pg.evaluate("g.cash==9e6-12e5&&g.upgrades.gps===true&&g.phase=='game'"))
     # 2 profile
-    pg.evaluate("goProfile()"); pg.fill('#prof-name','Marcus'); pg.evaluate("toggleHobby('game')")
-    cont(); ok('continue after editing profile keeps name+hobby',pg.evaluate("g.profile.name=='Marcus'&&g.profile.hobbies[0]=='game'&&g.cash==9e6-12e5"))
+    pg.evaluate("goProfile()"); pg.fill('#prof-name','Marcus'); pg.evaluate("setHelmet(2)")
+    cont(); ok('continue after editing profile keeps name+helmet',pg.evaluate("g.profile.name=='Marcus'&&g.profile.helmet==HELMETS[2]&&g.cash==9e6-12e5"))
     # 3 mid-day clock
     pg.evaluate("g.dayTimeLeft=92;"); pg.wait_for_timeout(2300)
     saved=json.loads(pg.evaluate("localStorage.getItem('btd_v2')"))['dayTimeLeft']

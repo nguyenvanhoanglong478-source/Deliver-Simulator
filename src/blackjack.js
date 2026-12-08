@@ -103,15 +103,15 @@ function bjChase(){if(BJ&&BJ.phase==='done'){BJ.chase=true;render()}}
 function bjLoan(){takeLoan('hot');if(BJ)render()}
 
 // ---- drawing ----
-// Playing card suits derived from Game Icons (CC BY 3.0), quantized to crisp 16x16 pixel grid
+// Playing card suits: Microsoft Fluent Emoji Flat (MIT License)
 const BJ_SUIT=[
-  '<path d="M6 2h4v1h-4zM5 3h6v1h-6zM5 4h6v1h-6zM5 5h6v1h-6zM4 6h8v1h-8zM3 7h11v1h-11zM2 8h12v1h-12zM2 9h12v1h-12zM2 10h12v1h-12zM3 11h3v1h-3zM7 11h2v1h-2zM10 11h3v1h-3zM7 12h2v1h-2zM6 13h4v1h-4z"/>',
-  '<path d="M7 1h2v1h-2zM7 2h2v1h-2zM6 3h4v1h-4zM5 4h6v1h-6zM5 5h6v1h-6zM4 6h8v1h-8zM2 7h12v1h-12zM2 8h12v1h-12zM4 9h8v1h-8zM5 10h6v1h-6zM5 11h6v1h-6zM6 12h4v1h-4zM7 13h2v1h-2zM7 14h2v1h-2z"/>',
-  '<path d="M3 2h4v1h-4zM9 2h4v1h-4zM2 3h12v1h-12zM2 4h12v1h-12zM2 5h12v1h-12zM2 6h12v1h-12zM2 7h12v1h-12zM3 8h10v1h-10zM3 9h10v1h-10zM4 10h8v1h-8zM5 11h6v1h-6zM6 12h4v1h-4zM7 13h2v1h-2z"/>',
-  '<path d="M7 2h2v1h-2zM7 3h2v1h-2zM6 4h4v1h-4zM5 5h6v1h-6zM4 6h8v1h-8zM3 7h10v1h-10zM2 8h11v1h-11zM2 9h12v1h-12zM3 10h10v1h-10zM3 11h10v1h-10zM7 12h2v1h-2zM6 13h4v1h-4z"/>',
+  '<path fill="#212121" d="M23.62 23.426c3.447-.17 6.242-2.941 6.374-6.323c.154-3.772-2.917-6.874-6.721-6.874h-.01a.596.596 0 0 1-.602-.68c.06-.41.081-.83.06-1.27c-.172-3.403-2.998-6.144-6.466-6.274c-3.835-.14-6.987 2.871-6.987 6.593c0 .32.02.64.071.95c.051.361-.244.661-.601.661h-.01c-3.805 0-6.876 3.102-6.723 6.874c.133 3.392 2.928 6.153 6.376 6.323c1.999.1 3.825-.66 5.12-1.94c.173-.17.459-.05.459.18v1.26c0 2.101-1.714 3.812-3.856 3.852h-.03c-.908 0-1.693.7-1.714 1.591c-.02.91.735 1.651 1.652 1.651h11.945c.714 0 1.367-.44 1.57-1.1c.358-1.121-.489-2.142-1.57-2.142h-.082c-2.132-.04-3.855-1.75-3.855-3.852v-1.26c0-.24.295-.35.459-.18a6.8 6.8 0 0 0 5.14 1.96"/>',
+  '<path fill="#f8312f" d="M14.378 2.772L4.523 14.555a2.27 2.27 0 0 0 0 2.898l9.855 11.782a2.102 2.102 0 0 0 3.244 0l9.855-11.782a2.27 2.27 0 0 0 0-2.898L17.622 2.772a2.09 2.09 0 0 0-3.244 0"/>',
+  '<path fill="#f8312f" d="M21.008 5.162c-2.84.509-5.011 3.905-5.011 3.905s-2.18-3.396-5.012-3.905c-7.012-1.25-9.903 4.993-8.732 9.64c1.73 6.863 10.053 13.014 12.834 14.916c.55.376 1.27.376 1.83 0c2.791-1.902 11.113-8.053 12.834-14.916c1.16-4.647-1.73-10.89-8.743-9.64"/>',
+  '<path fill="#212121" d="M28.619 14.965L18.9 3.35a3.79 3.79 0 0 0-5.8 0L3.38 14.965c-3.212 3.839-.463 9.657 4.562 9.657a5.96 5.96 0 0 0 5.408-3.459l.645-1.41v3.17c0 2.099-1.692 3.798-3.797 3.838h-.08c-.897 0-1.632.73-1.632 1.62S9.222 30 10.12 30h11.77c.897 0 1.632-.73 1.632-1.62s-.735-1.619-1.632-1.619h-.08c-2.105-.04-3.797-1.74-3.797-3.838v-3.17l.645 1.41c.956 2.11 3.071 3.459 5.408 3.459c5.015 0 7.764-5.818 4.552-9.657"/>',
 ];
 function bjSuit(s,px){
-  return`<svg class="bj-su" width="${px}" height="${px}" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${BJ_SUIT[s]}</svg>`;
+  return`<svg class="bj-su" width="${px}" height="${px}" viewBox="0 0 32 32" aria-hidden="true">${BJ_SUIT[s]}</svg>`;
 }
 function bjCardHTML(c,hidden){
   if(hidden)return'<div class="bj-card back"></div>';

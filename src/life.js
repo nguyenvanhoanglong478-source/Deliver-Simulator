@@ -6,24 +6,20 @@ const HARDS=[
   {n:T('KHẮC NGHIỆT','BRUTAL'),m:1.4,c:'var(--red)'},
 ];
 function hardM(){return(HARDS[g.hard]||HARDS[1]).m}
-function lifeDefaults(){return{hard:Math.floor(Math.random()*HARDS.length),health:100,family:60,debt:0,loans:[],sickDays:0,lifeCd:0,lifeSeen:{},tickets:0,invCost:{},wasRain:false,pend:'',inv:{},drink:0,gamble:0,bjToday:0,bjLoss:0,bjNet:0,quitM:0,debtRate:0,endWhy:''}}
+function lifeDefaults(){return{hard:Math.floor(Math.random()*HARDS.length),health:100,family:60,debt:0,loans:[],sickDays:0,lifeCd:0,lifeSeen:{},wasRain:false,pend:'',drink:0,gamble:0,bjToday:0,bjLoss:0,bjNet:0,quitM:0,debtRate:0,endWhy:''}}
 function lifeFix(s){   // fill / clamp life fields (older saves, repair)
-  const d=lifeDefaults(),cl=(v,lo,hi,x)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):x;
+  const cl=(v,lo,hi,x)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):x;
   s.hard=[0,1,2].includes(s.hard)?s.hard:1;
   s.health=cl(s.health,0,100,100);s.family=cl(s.family,0,100,60);s.debt=Math.round(cl(s.debt,0,1e12,0));
   s.sickDays=Math.round(cl(s.sickDays,0,30,0));s.lifeCd=Math.round(cl(s.lifeCd,0,60,0));
   if(!s.lifeSeen||typeof s.lifeSeen!=='object'||Array.isArray(s.lifeSeen))s.lifeSeen={};
-  s.tickets=Math.round(cl(s.tickets,0,TICKET_MAX,0));
-  if(!s.invCost||typeof s.invCost!=='object'||Array.isArray(s.invCost))s.invCost={};
-  Object.keys(s.invCost).forEach(k=>{if(!Number.isFinite(s.invCost[k])||s.invCost[k]<0)s.invCost[k]=0});
   s.wasRain=!!s.wasRain;s.pend=typeof s.pend==='string'?s.pend:'';
   s.debtRate=cl(s.debtRate,0,1,0);if(!s.debt)s.debtRate=0;s.endWhy=typeof s.endWhy==='string'?s.endWhy:'';
   if(!Array.isArray(s.loans))s.loans=s.debt>0?[{amt:s.debt,rate:s.debtRate}]:[];
   else s.loans=s.loans.filter(l=>l&&typeof l==='object'&&Number.isFinite(l.amt)&&l.amt>0&&Number.isFinite(l.rate)&&l.rate>=0&&l.rate<=1).map(l=>({amt:Math.round(l.amt),rate:l.rate}));
   s.drink=cl(s.drink,0,100,0);s.gamble=cl(s.gamble,0,100,0);
   s.bjToday=Math.round(cl(s.bjToday,0,BJ_MAX,0));s.bjLoss=Math.round(cl(s.bjLoss,0,99,0));s.bjNet=Math.round(cl(s.bjNet,-1e12,1e12,0));s.quitM=Math.round(cl(s.quitM,0,99,0));
-  if(!s.inv||typeof s.inv!=='object'||Array.isArray(s.inv))s.inv={};
-  Object.keys(s.inv).forEach(k=>{if(!Number.isFinite(s.inv[k])||s.inv[k]<0)s.inv[k]=0});
+  delete s.inv;delete s.invCost;delete s.tickets;
   return s;
 }
 function lifeBad(s){
@@ -36,11 +32,8 @@ function lifeBad(s){
   if(!s.lifeSeen||typeof s.lifeSeen!=='object'||Array.isArray(s.lifeSeen))p.push('lifeSeen');
   if(!_inR(s.debtRate,0,1))p.push('debtRate');
   if(!Array.isArray(s.loans)||s.loans.some(l=>!l||typeof l!=='object'||!_inR(l.amt,0,1e12)||!_inR(l.rate,0,1)))p.push('loans');
-  if(!_inR(s.tickets,0,TICKET_MAX))p.push('tickets');
-  if(!s.invCost||typeof s.invCost!=='object'||Array.isArray(s.invCost)||Object.values(s.invCost).some(v=>!_inR(v,0,1e12)))p.push('invCost');
   ['drink','gamble'].forEach(k=>{if(!_inR(s[k],0,100))p.push(k)});
   if(!_inR(s.bjToday,0,BJ_MAX))p.push('bjToday');if(!_inR(s.bjLoss,0,99))p.push('bjLoss');if(!_inR(s.bjNet,-1e12,1e12))p.push('bjNet');
-  if(!s.inv||typeof s.inv!=='object'||Array.isArray(s.inv)||Object.values(s.inv).some(v=>!_inR(v,0,1e12)))p.push('inv');
   return p;
 }
 const BJ_MAX=5;   // blackjack hands per day (see blackjack.js)
@@ -117,9 +110,9 @@ const LIFE_EVTS=[
     {l:T('XÓA ỨNG DỤNG','DELETE THE APP'),fn:()=>{g.gamble=Math.max(0,g.gamble-12);return T('Bạn xóa app, hít một hơi. Số tiền đã mất không quay lại, nhưng sẽ không mất thêm.','You delete the app and take a deep breath. The lost money will not come back, but you will not lose more.')}},
     {l:T('GỠ LẠI (300K)','WIN IT BACK (300K)'),ok:()=>g.cash>=3e5,fn:()=>gamble(3e5,9)},
    ]},
-  // --- money trouble and luck ---
+  // --- money trouble ---
   {id:'broke',ic:'bag',ti:T('HẾT TIỀN ĂN','OUT OF FOOD MONEY'),
-   when:()=>g.day>=5&&g.cash<3e5&&g.savings<2e6&&invTotal()<2e6&&g.debt<2e7,p:()=>.35,
+   when:()=>g.day>=5&&g.cash<3e5&&g.savings<2e6&&g.debt<2e7,p:()=>.35,
    text:()=>T('Trong túi chỉ còn lẻ tẻ, xăng cũng sắp hết. Bạn bè xung quanh cũng đều chật vật.','Only loose change left in your pocket and the fuel is nearly gone. Your friends are all struggling too.'),
    choices:[
     {l:T('MƯỢN BẠN 1TR (KHÔNG LÃI)','BORROW 1M (NO INTEREST)'),fn:()=>{borrow(1e6,0);return T('Bạn quê cho mượn, dặn bao giờ có thì trả. Bạn thấy ngại nhưng nhẹ người.','A friend from home lends it, saying pay back whenever you can. You feel embarrassed but relieved.')}},
@@ -132,14 +125,6 @@ const LIFE_EVTS=[
    choices:[
     {l:T('TRẢ BỚT 1TR','PAY 1M NOW'),ok:()=>g.cash>=1e6,fn:()=>{repay(1e6);return T('Họ nhận tiền, hẹn tuần sau quay lại. Bạn thở ra.','They take the money and say they will be back next week. You breathe out.')}},
     {l:T('XIN KHẤT','BEG FOR TIME'),fn:()=>{g.stamina=Math.max(0,g.stamina-15);lifeGain('health',-3);lifeGain('family',-3);return T('Họ cảnh cáo rồi bỏ đi. Cả đêm bạn không ngủ được.','They warn you and leave. You cannot sleep all night.')}},
-   ]},
-  {id:'lotto',ic:'ticket',ti:T('BÀ BÁN VÉ SỐ','LOTTERY LADY'),
-   when:()=>g.cash>=2e5,p:()=>.04,
-   text:()=>T('Bà cụ bán vé số dạo năn nỉ: "Con mua giúp bà tờ vé, biết đâu lại trúng". Vé 20K một tờ.','An old street lottery seller pleads: "Buy a ticket from me, dear, you might get lucky". 20K a ticket.'),
-   choices:[
-    {l:T('KHÔNG MUA','DON\'T BUY'),fn:()=>T('Bạn xin lỗi bà, chúc bà bán đắt.','You apologize and wish her good sales.')},
-    {l:T('MUA 1 TỜ (20K)','BUY 1 (20K)'),ok:()=>g.cash>=2e4&&g.tickets<TICKET_MAX,fn:()=>lottoBuy(1)},
-    {l:T('MUA 10 TỜ (200K)','BUY 10 (200K)'),ok:()=>g.cash>=2e5&&g.tickets<=TICKET_MAX-10,fn:()=>lottoBuy(10)},
    ]},
   // --- story chain: fires once at the start of months 3, 9, 15, 21 (see STORY) ---
   {id:'roof',ic:'house',ti:T('CHUYỆN NHÀ: MÁI DỘT','HOME: LEAKY ROOF'),when:()=>false,p:()=>0,
@@ -248,22 +233,6 @@ function repay(amt){
   addLog(T('Trả nợ ','Repaid debt ')+ff(amt),'save');
   if(g.phase==='game'&&netWin()){modal=null;finish(true)}
 }
-// Lottery: expected return a little under the ticket price, rare big prizes (drawn per ticket).
-const TICKET=2e4,TICKET_MAX=40;
-// Tickets are bought during the day and drawn at the end of the day (see lottoDraw, called from triggerDayEnd).
-function lottoBuy(n){
-  n=Math.min(n,TICKET_MAX-g.tickets);if(n<=0)return T('Hôm nay bạn đã mua đủ số vé tối đa rồi.','You have already bought the maximum number of tickets today.');
-  if(g.cash<n*TICKET)return T('Không đủ tiền mua vé.','Not enough money for tickets.');
-  lifeSpend(n*TICKET);g.tickets+=n;if(n>=10)g.gamble=Math.min(100,g.gamble+2);
-  return T(`Bạn cất ${n} tờ vé vào túi. Tối nay sẽ có kết quả xổ số.`,`You tuck ${n} tickets into your pocket. The lottery draw is tonight.`);
-}
-function lottoDraw(){
-  const n=g.tickets;let prize=0,best=0;
-  for(let i=0;i<n;i++){const r=Math.random();const p=r<.0005?1e7:r<.0085?1e6:r<.0685?1e5:0;prize+=p;best=Math.max(best,p)}
-  g.tickets=0;
-  if(prize){g.cash+=prize;g.fin.otherIn=(g.fin.otherIn||0)+prize}
-  return{n,prize,best,cost:n*TICKET};
-}
 // Gambling: a first small win ("beginner's luck") hooks, afterwards the house wins more often. Hard mode tilts it further.
 function gamble(stake,hook){
   const first=!g.lifeSeen.won;g.gamble=Math.min(100,g.gamble+hook);
@@ -307,37 +276,6 @@ function lifeChoose(i){
 }
 function lifeClose(){modal=null;render()}
 
-// ===== PHASE 2: family remittance + investments (hub modal) =====
-// Investments are held as VND value per asset; each month the value moves by a random return. They are sold into savings
-// automatically when the 24 months end. Savings interest (0.2%/day) stays the safe baseline.
-const INVS=[
-  {id:'gold',n:T('VÀNG','GOLD'),ic:'gold',mu:.055,sd:.08,d:T('Biến động vừa, hay tăng khi kinh tế xấu.','Moderate swings, often rises when the economy is bad.')},
-  {id:'stock',n:T('CHỨNG KHOÁN','STOCKS'),ic:'chart',mu:.095,sd:.24,d:T('Có thể lãi lớn hoặc mất nhiều. Chơi bằng tiền nhàn rỗi.','Can gain big or lose a lot. Use spare money only.')},
-];
-const INV_FEE=.01;
-function invOf(id){return(g.inv&&g.inv[id])||0}
-function invTotal(){return INVS.reduce((n,x)=>n+invOf(x.id),0)}
-function gauss(){let u=0;for(let i=0;i<6;i++)u+=Math.random();return(u-3)/.707}   // ~N(0,1)
-// Prices move every day; returns one row per held asset for the end-of-day summary (change %, VND change, value, profit vs cost).
-function invDayEnd(){
-  const rows=[];
-  INVS.forEach(x=>{
-    const v=invOf(x.id);if(v<=0)return;
-    const r=Math.max(-.25,x.mu/30+x.sd/Math.sqrt(30)*gauss()*(g.hard===2?1.15:1)),nv=Math.round(v*(1+r));
-    g.inv[x.id]=nv;rows.push({id:x.id,n:x.n,ic:x.ic,pct:r*100,delta:nv-v,val:nv,pl:nv-(g.invCost[x.id]||0)});
-  });
-  return rows;
-}
-function invBuy(id,amt){
-  if(g.phase!=='game'||!(amt>0)||amt>g.cash){toast(T('KHÔNG ĐỦ TIỀN!','NOT ENOUGH MONEY!'),'bad');return}
-  g.cash-=amt;g.inv[id]=invOf(id)+amt;g.invCost[id]=(g.invCost[id]||0)+amt;addLog(T(`Mua ${INVS.find(x=>x.id===id).n}: ${ff(amt)}`,`Bought ${INVS.find(x=>x.id===id).n}: ${ff(amt)}`),'save');save();render();
-}
-function invSell(id,amt){
-  const v=invOf(id);if(g.phase!=='game'||v<=0)return;
-  amt=amt==='all'?v:Math.min(amt,v);const fee=Math.round(amt*INV_FEE);
-  g.invCost[id]=Math.round((g.invCost[id]||0)*(v-amt)/v);g.inv[id]=v-amt;g.cash+=amt-fee;g.fin.life=(g.fin.life||0)+fee;
-  addLog(T(`Bán ${INVS.find(x=>x.id===id).n}: +${ff(amt-fee)} (phí ${ff(fee)})`,`Sold ${INVS.find(x=>x.id===id).n}: +${ff(amt-fee)} (fee ${ff(fee)})`),'earn');save();render();
-}
 function remit(amt){
   if(g.phase!=='game'||!(amt>0)||amt>g.cash){toast(T('KHÔNG ĐỦ TIỀN!','NOT ENOUGH MONEY!'),'bad');return}
   lifeSpend(amt);lifeGain('family',Math.round(amt/1e5*2.4));addLog(T(`Gửi về quê: ${ff(amt)}`,`Sent home: ${ff(amt)}`),'save');save();render();
@@ -360,7 +298,6 @@ function familyMonthEnd(){
   else if(g.family<=20){lifeGain('health',-5);addLog(T('Lo chuyện nhà, ăn ngủ không yên: -5 sức khỏe','Worrying about home, eating and sleeping badly: -5 health'),'warn')}
 }
 function netWin(){return g.debt===0&&g.savings>=C.winTarget}
-function invLiquidate(){const t=invTotal();if(t>0){g.savings+=t;g.inv={};g.invCost={};addLog(T('Bán hết đầu tư vào tiết kiệm: ','Sold all investments into savings: ')+ff(t),'save')}}
 function quitHabits(){
   if(g.phase!=='game'||g.quitM===g.month||(g.drink<=0&&g.gamble<=0))return;
   g.quitM=g.month;g.drink=Math.max(0,g.drink-15);g.gamble=Math.max(0,g.gamble-15);lifeGain('family',2);addLog(T('Bạn tự nhủ phải bớt lại.','You tell yourself to cut back.'),'good');save();render();
@@ -372,7 +309,3 @@ function takeLoan(k){
 let hubTab='fam';
 function setHubTab(t){if(['fam','fin','fun'].includes(t)){hubTab=t;render()}}
 function openHub(t){if(modal||g.phase!=='game')return;if(t&&['fam','fin','fun'].includes(t))hubTab=t;modal={type:'hub'};render()}
-function lottoHub(n){
-  if(g.phase!=='game')return;
-  const t=lottoBuy(n);toast(t.startsWith(T('Bạn cất','You tuck'))?T(`ĐÃ MUA ${n} TỜ VÉ SỐ`,`BOUGHT ${n} LOTTERY TICKETS`):t.toUpperCase(),t.startsWith(T('Bạn cất','You tuck'))?'':'bad');save();render();
-}

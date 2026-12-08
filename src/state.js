@@ -38,6 +38,7 @@ function stateProblems(s){
   if(!_inR(s.stars,1,5))p.push('stars');
   if(![0,1,2].includes(s.drive))p.push('drive');
   ['dailyEarned','dailySpent','dOrders','dBest','dMishap','earned','delivered','totalDelivered'].forEach(k=>{if(!_inR(s[k],0,1e13))p.push(k)});
+  if(s.streak!==undefined&&!_inR(s.streak,0,999))p.push('streak');
   if(!_inR(s.prevNet,-1e13,1e13))p.push('prevNet');
   if(!PHASES.includes(s.phase))p.push('phase');
   if(!s.upgrades||typeof s.upgrades!=='object'||Array.isArray(s.upgrades))p.push('upgrades');
@@ -50,13 +51,16 @@ function stateProblems(s){
 }
 // Fix a live state in place (clamp numbers, rebuild broken containers). Returns the list of repaired fields.
 function repairState(s){
-  const bad=stateProblems(s);if(!bad.length||!s||typeof s!=='object')return bad;
+  if(!s||typeof s!=='object')return['not an object'];
+  if('inv'in s||'invCost'in s||'tickets'in s){delete s.inv;delete s.invCost;delete s.tickets}
+  const bad=stateProblems(s);if(!bad.length)return bad;
   const cl=(v,lo,hi,d)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d;
   s.cash=cl(s.cash,-1e12,1e12,0);s.savings=cl(s.savings,0,1e12,0);
   s.month=cl(s.month,1,C.maxMonths,1);s.day=cl(s.day,1,C.daysPerMonth,1);s.dayTimeLeft=cl(s.dayTimeLeft,0,C.dayDuration,C.dayDuration);
   ['stamina','fuel','vehicleHp'].forEach(k=>s[k]=cl(s[k],0,100,100));
   s.stars=cl(s.stars,1,5,5);if(![0,1,2].includes(s.drive))s.drive=1;
   ['dailyEarned','dailySpent','dOrders','dBest','dMishap','earned','delivered','totalDelivered'].forEach(k=>s[k]=cl(s[k],0,1e13,0));
+  s.streak=Math.round(cl(s.streak,0,999,0));
   s.prevNet=cl(s.prevNet,-1e13,1e13,0);
   if(!s.upgrades||typeof s.upgrades!=='object'||Array.isArray(s.upgrades))s.upgrades={};
   if(!Array.isArray(s.log))s.log=[];

@@ -102,6 +102,14 @@ with sync_playwright() as p:
     pg.reload(); pg.click('text=TIẾP TỤC')
     ok('legacy upgrades migrated (+refund)',E("g.upgrades.turbo&&g.upgrades.heat&&g.upgrades.gps&&!g.upgrades.tires&&!g.upgrades.tank")and E("g.cash")==5e6+35e5,str(E("[g.upgrades,g.cash]")))
     ok('legacy save gets offers/drive/fin',E("g.offers.length>=3&&g.drive===1&&g.fin.earn===0"))
+    # --- delivery streak, sweet-spot weave & dynamic helmet sync ---
+    E("resetGame();startGame(true);rollEvt=()=>null;g.vehicleHp=100;g.upgrades={};g.cash=1e6;g.stamina=100;g.fuel=100;g.streak=2;g.offers[0]={type:'food',dist:1,rush:false,peak:false,base:100000};doDelivery(0);DLV.start-=1e6;dlvTick()")
+    ok('streak x3 awards +5% bonus',E("g.streak===3&&g.cash===1e6+105000"),str(E("[g.streak,g.cash]")))
+    E("g.stamina=100;g.fuel=100;g.offers[0]={type:'food',dist:1,rush:false,peak:false,base:100000};doDelivery(0)")
+    E("g.stamina=1;DLV.start=gnow()-DLV.dur*0.62*1000;const d0=DLV.dur,e0=DLV.earn;dlvBoost();window._sw=[DLV.sweetHit,d0-DLV.dur,DLV.earn-e0,g.stamina]")
+    ok('sweet-spot weave: free stamina, -2.5s, +10% tip',E("_sw[0]===true&&Math.abs(_sw[1]-2.5)<0.01&&_sw[2]===10000&&_sw[3]===1"),str(E("_sw")))
+    E("clearTmrs();DLV=null;g.activeAnim=null;setHelmet(2);render()")
+    ok('rider helmet color synced in street scene',E("document.querySelector('#hscene .rider-hlm path').getAttribute('fill')===HELMETS[2]"))
     # --- end screen summary ---
     E("g.fin={earn:5e6,fuel:1e6,repair:5e5,accident:7e5,bills:6e6,upg:2e6};finish(false)")
     ok('lose screen shows where money went',pg.locator('text=TIỀN ĐI ĐÂU').count()==1)
