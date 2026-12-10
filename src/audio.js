@@ -76,7 +76,7 @@ function setSfxVolume(v){
 function sfxPreview(){sfx('coin')}   // played when the slider is released, so the new level can be heard
 function toggleSfx(){AUD.sfx=!AUD.sfx;audSave();if(AUD.sfx)sfx('coin');render()}
 
-function openSettings(){if(modal&&modal.type!=='settings'&&modal.type!=='pause')return;const fp=modal&&modal.type==='pause';modal={type:'settings',from:fp?'pause':null};render()}
+function openSettings(){if(pausedLight||(modal&&modal.type!=='pause'))return;const fp=modal&&modal.type==='pause';modal={type:'settings',from:fp?'pause':null};render()}
 function closeSettings(){if(modal&&modal.type==='settings'){modal=modal.from==='pause'?{type:'pause'}:null;render()}}
 function toggleMusic(){AUD.on=!AUD.on;audSave();musicSync();render()}
 function skipTrack(d){

@@ -537,7 +537,7 @@ function completeDelivery(){
     if(res.sta)g.stamina=Math.max(0,g.stamina+res.sta);
     if(res.cash){g.cash+=res.cash;if(res.cash>0){g.dailyEarned+=res.cash;g.fin.earn+=res.cash}else{g.dailySpent+=Math.abs(res.cash);g.fin.accident+=Math.abs(res.cash)}}
     addLog(`${evt.ti}: ${res.msg}`,evt.t==='good'?'earn':evt.t==='bad'?'cost':'info');
-    if(evt.t==='bad'){sfx('bad');g.dMishap++;shakeScene();floatText(res.cash<0?`-${fm(Math.abs(res.cash))}`:T('SỰ CỐ!','MISHAP!'),'red')}
+    if(evt.t==='bad'){sfx('bad');g.dMishap++;floatText(res.cash<0?`-${fm(Math.abs(res.cash))}`:T('SỰ CỐ!','MISHAP!'),'red')}
     modal={type:'event',evt,res};
   }
   addLog(`${job.name}${o.combo?T(' ghép',' combo'):''}: ${paid>0?'+'+ff(paid)+(streakBonus?` (streak x${g.streak})`:''):T('không có thu nhập','no income')}`,paid>0?'earn':'cost');
@@ -546,6 +546,7 @@ function completeDelivery(){
   save();
   if(g.vehicleHp<=0)toast(T('XE HỎNG NẶNG! CẦN SỬA NGAY!','BIKE BADLY DAMAGED! REPAIR NOW!'),'bad');
   render();
+  if(evt&&evt.t==='bad')shakeScene();
   if(RVNEW){const r=RVNEW;after(3000,()=>{if(RVNEW===r){RVNEW=null;const e=document.getElementById('rv-last');if(e)e.classList.remove('rv-new')}})}
 }
 
@@ -588,6 +589,7 @@ function triggerMonthEnd(){
 }
 
 function confirmMonthEnd(){
+  if(!modal||modal.type!=='monthEnd')return;
   const {bonus}=modal;
   const bills=billsTotal();
   g.cash+=bonus;g.cash-=bills;g.fin.bills+=bills;
@@ -637,7 +639,9 @@ function shakeScene(){
   clearTimeout(_shakeTmr);
   _shakeTmr=setTimeout(()=>{const s=document.getElementById('hscene');if(s)s.classList.remove('shake-hit')},320);
 }
+let _numRafId=0,_lastModal=null;
 function animateModalNums(){
+  if(_numRafId){cancelAnimationFrame(_numRafId);_numRafId=0}
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const els=document.querySelectorAll('.num-anim[data-val]');
   if(!els.length)return;
@@ -648,14 +652,17 @@ function animateModalNums(){
       const v=parseFloat(el.dataset.val)||0,pre=el.dataset.pre||'';
       el.textContent=pre+ff(Math.round(v*e));
     });
-    if(k<1)requestAnimationFrame(step);
+    if(k<1)_numRafId=requestAnimationFrame(step);else _numRafId=0;
   })(t0);
 }
 
-// ===== RENDER (anti-flicker: preserves running #hscene DOM node across game updates) =====
+// ===== RENDER (anti-flicker: preserves running #hscene DOM node & skips repeat modal bounce) =====
 function render(){
   const root=document.getElementById('root');if(!root)return;
   const prevScene=(g.phase==='game')?document.getElementById('hscene'):null;
+  const mType=modal?modal.type:null;
+  const modalChanged=mType!==_lastModal;
+  _lastModal=mType;
   let h='';
   if(g.phase==='start')h=rStart();
   else if(g.phase==='anim-refuel')h=rRefuelAnim();
@@ -666,10 +673,18 @@ function render(){
   else if(g.phase==='lose')h=rEnd(false);
   else h=rGame();
   root.innerHTML=h+(modal?rModal():'');
+  if(modalChanged&&mType){
+    const mEl=root.querySelector('.modal,.rf-box');
+    if(mEl)mEl.classList.add('modal-in');
+  }
   if(prevScene&&g.phase==='game'){
     const fresh=document.getElementById('hscene');
     if(fresh){
+      const keepBoost=prevScene.classList.contains('boosting');
+      const keepShake=prevScene.classList.contains('shake-hit');
       prevScene.className=fresh.className;
+      if(keepBoost)prevScene.classList.add('boosting');
+      if(keepShake)prevScene.classList.add('shake-hit');
       prevScene.dataset.t=fresh.dataset.t;
       prevScene.dataset.spd=fresh.dataset.spd;
       const os=prevScene.querySelector('.sun'),ns=fresh.querySelector('.sun');
@@ -679,7 +694,7 @@ function render(){
       fresh.replaceWith(prevScene);
     }
   }
-  if(modal&&(modal.type==='dayEnd'||modal.type==='monthEnd'))animateModalNums();
+  if(modalChanged&&modal&&(modal.type==='dayEnd'||modal.type==='monthEnd'))animateModalNums();
   if(DLV&&g.phase==='game'&&!_dlvRafId)dlvRafStart();
   sndBtnSync();musicSync();
 }
@@ -701,7 +716,7 @@ function pauseGame(){
 }
 function showLightPause(){
   const o=document.getElementById('pause-ov');
-  if(o){o.innerHTML=`<div class="pxf2 modal"><div class="m-title" style="color:var(--gold)">${ic('pause',28)} ${T('TẠM DỪNG','PAUSED')}</div><div class="lbl" style="text-align:center">${T('Thời gian đang dừng.','Time is paused.')}</div><button class="btn b-gr blk" onclick="resumeGame()">${T('TIẾP TỤC','RESUME')}</button><button class="btn b-dim blk" style="margin-top:8px" onclick="askHome()">${T('VỀ MÀN HÌNH BẮT ĐẦU','BACK TO START SCREEN')}</button></div>`;o.hidden=false}
+  if(o){o.innerHTML=`<div class="pxf2 modal modal-in" role="dialog" aria-modal="true"><div class="m-title" style="color:var(--gold)">${ic('pause',28)} ${T('TẠM DỪNG','PAUSED')}</div><div class="lbl" style="text-align:center">${T('Thời gian đang dừng.','Time is paused.')}</div><button class="btn b-gr blk" onclick="resumeGame()">${T('TIẾP TỤC','RESUME')}</button><button class="btn b-dim blk" style="margin-top:8px" onclick="askHome()">${T('VỀ MÀN HÌNH BẮT ĐẦU','BACK TO START SCREEN')}</button></div>`;o.hidden=false}
   pauseBtnSync();
 }
 function askHome(){
@@ -736,12 +751,15 @@ function pauseBtnSync(){
   const b=document.getElementById('pause-btn');if(!b)return;
   b.hidden=!canPause();
   b.innerHTML=ic('pause',24);
+  b.setAttribute('aria-label',T('Tạm dừng','Pause'));
 }
 document.addEventListener('keydown',e=>{
+  if((e.key==='p'||e.key==='P')&&e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;
   if(e.key==='p'||e.key==='P'||e.key==='Escape'){
     if(pausedLight||(modal&&modal.type==='pause'))resumeGame();
     else if(modal&&modal.type==='confirmHome')cancelHome();
     else if(modal&&modal.type==='settings'&&modal.from==='pause')closeSettings();
+    else if(e.key==='Escape'&&modal&&modal.type==='tut'){if(modal.from==='pause'){modal={type:'pause'};render()}else tutDone()}
     else if(e.key==='Escape'&&modal&&modal.type==='settings')closeSettings();
     else if(e.key==='Escape'&&modal&&['hub','refuel','confirmEnd','milestone','event'].includes(modal.type)){modal=null;render();}
     else if(e.key==='Escape'&&modal&&modal.type==='bj'&&BJ&&BJ.phase!=='play'&&BJ.phase!=='dealer'){bjLeave();}

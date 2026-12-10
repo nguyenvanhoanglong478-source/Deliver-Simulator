@@ -44,7 +44,7 @@ body{
 }
 body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.22;
   background:var(--sky-far) repeat-x bottom left/auto 120px}
-#root{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:0 14px 48px;min-height:100vh}
+#root{position:relative;max-width:480px;margin:0 auto;padding:0 14px 48px;min-height:100vh}
 .px{font-family:var(--f-px);font-weight:800;letter-spacing:.4px}
 .pxf{background:var(--panel);box-shadow:var(--frame);margin:3px}
 .pxf2{background:var(--panel2);box-shadow:var(--frame2);margin:3px}
@@ -263,7 +263,8 @@ em,i{font-style:normal}
 
 /* ---------- refuel modal ---------- */
 .rf-overlay{position:fixed;inset:0;background:rgba(5,7,16,.84);backdrop-filter:blur(2px);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
-.rf-box{width:min(380px,100%);padding:18px 16px;text-align:center;display:flex;flex-direction:column;gap:12px;animation:modalIn .2s var(--ease)}
+.rf-box{width:min(380px,100%);padding:18px 16px;text-align:center;display:flex;flex-direction:column;gap:12px}
+.rf-box.modal-in,.modal.modal-in{animation:modalIn .2s var(--ease)}
 .rf-title{display:flex;align-items:center;justify-content:center;gap:10px;font-size:21px;color:var(--or)}
 .rf-gauge{display:flex;align-items:center;gap:10px;color:var(--dim)}
 .rf-gauge .bar{flex:1}
@@ -310,7 +311,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:26px;background:var(--or);
 
 /* ---------- modals & tabbed hub ---------- */
 .overlay{position:fixed;inset:0;background:rgba(5,7,16,.84);backdrop-filter:blur(2px);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
-.modal{max-width:420px;width:100%;max-height:88vh;overflow-y:auto;padding:16px;animation:modalIn .2s var(--ease)}
+.modal{max-width:420px;width:100%;max-height:88vh;overflow-y:auto;padding:16px}
 .m-title{display:flex;align-items:center;gap:10px;font-size:21px;line-height:1.1;margin-bottom:10px}
 .m-body{color:var(--dim);line-height:1.35;margin-bottom:12px}
 .m-eff{padding:10px;background:#070912;margin-bottom:14px;display:flex;flex-direction:column;gap:6px}
@@ -330,8 +331,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:26px;background:var(--or);
 .hub{max-height:90vh;overflow:auto;padding:16px}
 .hub-sum{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--dim);margin-bottom:10px}
 .hub-sum b{color:var(--tx)}
-.hub-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
-.hub-tab{gap:6px;padding:8px 4px;font-size:14px;white-space:nowrap}
+.hub-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.hub-tab{gap:6px;padding:8px 4px;font-size:13px;white-space:nowrap;min-width:0;width:calc(100% - 6px)}
 .hub-sec{margin-top:10px;padding:12px 10px;background:rgba(7,9,18,.48);box-shadow:inset 0 0 0 2px #3c4b7a}
 .hub-sec .sec-t{margin:0 0 8px}
 .hub-grid{display:grid;gap:8px;margin:8px 0}
@@ -535,6 +536,7 @@ input.txt::placeholder{color:#7785b0}
 .fold[open]>summary::after{content:'▲'}
 .fold-hint{color:var(--dim);font-size:13px}
 body.paused *,body.paused *::before,body.paused *::after{animation-play-state:paused!important}
+body.paused .overlay,body.paused .overlay *,body.paused #pause-ov,body.paused #pause-ov *{animation-play-state:running!important}
 #pause-ov[hidden]{display:none}
 #fx{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:250}
 
@@ -597,6 +599,7 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
   .tags{flex:1 0 100%;gap:8px}
   .tags .tag{flex:1;font-size:14px}
   .hud-stars b{display:inline}
+  .hub-tab{flex-direction:column;gap:3px;font-size:11px;padding:6px 2px}
 }
 
 @media(max-width:380px){
@@ -605,8 +608,9 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
   .tags{gap:6px}.tags .tag{font-size:13px;padding:5px 5px;min-width:0}
   .stat .v{font-size:16px}
   .offer .nm{font-size:14px}.offer .er{font-size:17px}
+  .overlay,.rf-overlay{padding:12px}
+  .hub{padding:14px 12px}
   .hub-grid.g4{grid-template-columns:1fr 1fr}
-  .hub-tab{font-size:12px}
 }
 
 /* ---------- start screen: always fits the window across all 13 viewports ---------- */
@@ -656,7 +660,7 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="pause-ov" class="overlay" hidden></div>
 <script>
-const BUILD='168a6e21c0';   // content hash filled in by build.py; shown in the sound settings so a stale cached copy is easy to spot
+const BUILD='7d92c7ce53';   // content hash filled in by build.py; shown in the sound settings so a stale cached copy is easy to spot
 // ===== GAME CLOCK: one loop drives every timer in the game =====
 // All game timing (day clock, deliveries, animations, delays) runs on this clock, so pausing is a single switch:
 // while GT.paused the clock does not advance and nothing scheduled with every()/after() fires.
@@ -698,7 +702,7 @@ function setLang(l){
   if(l===LANG)return;
   if(typeof DLV!=='undefined'&&DLV){toast(T('ĐỢI GIAO XONG ĐƠN RỒI ĐỔI NGÔN NGỮ','FINISH THE CURRENT ORDER FIRST'),'warn');return}
   try{
-    if(g&&g.phase==='game'){persistNow();sessionStorage.setItem('btd_resume','1')}
+    if(g&&['game','upgrade','profile'].includes(g.phase)){persistNow();sessionStorage.setItem('btd_resume','1')}
     localStorage.setItem('btd_lang',l);
   }catch(e){}
   location.reload();
@@ -1029,7 +1033,7 @@ function setSfxVolume(v){
 function sfxPreview(){sfx('coin')}   // played when the slider is released, so the new level can be heard
 function toggleSfx(){AUD.sfx=!AUD.sfx;audSave();if(AUD.sfx)sfx('coin');render()}
 
-function openSettings(){if(modal&&modal.type!=='settings'&&modal.type!=='pause')return;const fp=modal&&modal.type==='pause';modal={type:'settings',from:fp?'pause':null};render()}
+function openSettings(){if(pausedLight||(modal&&modal.type!=='pause'))return;const fp=modal&&modal.type==='pause';modal={type:'settings',from:fp?'pause':null};render()}
 function closeSettings(){if(modal&&modal.type==='settings'){modal=modal.from==='pause'?{type:'pause'}:null;render()}}
 function toggleMusic(){AUD.on=!AUD.on;audSave();musicSync();render()}
 function skipTrack(d){
@@ -1114,7 +1118,7 @@ function addReview(ok,job){
 
 // ---- profile screen actions ----
 function goProfile(){if(g.phase==='game'){g.phase='profile';render()}}
-function setName(v){g.profile.name=String(v).slice(0,16);save()}
+function setName(v){g.profile.name=String(v).slice(0,16);const e=document.querySelector('.prof-name');if(e)e.textContent=pname();save()}
 function setHelmet(i){g.profile.helmet=HELMETS[i]||HELMETS[0];save();render()}
 function toggleReviews(){g.profile.reviewsOn=!g.profile.reviewsOn;save();render()}
 
@@ -1657,7 +1661,7 @@ function completeDelivery(){
     if(res.sta)g.stamina=Math.max(0,g.stamina+res.sta);
     if(res.cash){g.cash+=res.cash;if(res.cash>0){g.dailyEarned+=res.cash;g.fin.earn+=res.cash}else{g.dailySpent+=Math.abs(res.cash);g.fin.accident+=Math.abs(res.cash)}}
     addLog(`${evt.ti}: ${res.msg}`,evt.t==='good'?'earn':evt.t==='bad'?'cost':'info');
-    if(evt.t==='bad'){sfx('bad');g.dMishap++;shakeScene();floatText(res.cash<0?`-${fm(Math.abs(res.cash))}`:T('SỰ CỐ!','MISHAP!'),'red')}
+    if(evt.t==='bad'){sfx('bad');g.dMishap++;floatText(res.cash<0?`-${fm(Math.abs(res.cash))}`:T('SỰ CỐ!','MISHAP!'),'red')}
     modal={type:'event',evt,res};
   }
   addLog(`${job.name}${o.combo?T(' ghép',' combo'):''}: ${paid>0?'+'+ff(paid)+(streakBonus?` (streak x${g.streak})`:''):T('không có thu nhập','no income')}`,paid>0?'earn':'cost');
@@ -1666,6 +1670,7 @@ function completeDelivery(){
   save();
   if(g.vehicleHp<=0)toast(T('XE HỎNG NẶNG! CẦN SỬA NGAY!','BIKE BADLY DAMAGED! REPAIR NOW!'),'bad');
   render();
+  if(evt&&evt.t==='bad')shakeScene();
   if(RVNEW){const r=RVNEW;after(3000,()=>{if(RVNEW===r){RVNEW=null;const e=document.getElementById('rv-last');if(e)e.classList.remove('rv-new')}})}
 }
 
@@ -1708,6 +1713,7 @@ function triggerMonthEnd(){
 }
 
 function confirmMonthEnd(){
+  if(!modal||modal.type!=='monthEnd')return;
   const {bonus}=modal;
   const bills=billsTotal();
   g.cash+=bonus;g.cash-=bills;g.fin.bills+=bills;
@@ -1757,7 +1763,9 @@ function shakeScene(){
   clearTimeout(_shakeTmr);
   _shakeTmr=setTimeout(()=>{const s=document.getElementById('hscene');if(s)s.classList.remove('shake-hit')},320);
 }
+let _numRafId=0,_lastModal=null;
 function animateModalNums(){
+  if(_numRafId){cancelAnimationFrame(_numRafId);_numRafId=0}
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const els=document.querySelectorAll('.num-anim[data-val]');
   if(!els.length)return;
@@ -1768,14 +1776,17 @@ function animateModalNums(){
       const v=parseFloat(el.dataset.val)||0,pre=el.dataset.pre||'';
       el.textContent=pre+ff(Math.round(v*e));
     });
-    if(k<1)requestAnimationFrame(step);
+    if(k<1)_numRafId=requestAnimationFrame(step);else _numRafId=0;
   })(t0);
 }
 
-// ===== RENDER (anti-flicker: preserves running #hscene DOM node across game updates) =====
+// ===== RENDER (anti-flicker: preserves running #hscene DOM node & skips repeat modal bounce) =====
 function render(){
   const root=document.getElementById('root');if(!root)return;
   const prevScene=(g.phase==='game')?document.getElementById('hscene'):null;
+  const mType=modal?modal.type:null;
+  const modalChanged=mType!==_lastModal;
+  _lastModal=mType;
   let h='';
   if(g.phase==='start')h=rStart();
   else if(g.phase==='anim-refuel')h=rRefuelAnim();
@@ -1786,10 +1797,18 @@ function render(){
   else if(g.phase==='lose')h=rEnd(false);
   else h=rGame();
   root.innerHTML=h+(modal?rModal():'');
+  if(modalChanged&&mType){
+    const mEl=root.querySelector('.modal,.rf-box');
+    if(mEl)mEl.classList.add('modal-in');
+  }
   if(prevScene&&g.phase==='game'){
     const fresh=document.getElementById('hscene');
     if(fresh){
+      const keepBoost=prevScene.classList.contains('boosting');
+      const keepShake=prevScene.classList.contains('shake-hit');
       prevScene.className=fresh.className;
+      if(keepBoost)prevScene.classList.add('boosting');
+      if(keepShake)prevScene.classList.add('shake-hit');
       prevScene.dataset.t=fresh.dataset.t;
       prevScene.dataset.spd=fresh.dataset.spd;
       const os=prevScene.querySelector('.sun'),ns=fresh.querySelector('.sun');
@@ -1799,7 +1818,7 @@ function render(){
       fresh.replaceWith(prevScene);
     }
   }
-  if(modal&&(modal.type==='dayEnd'||modal.type==='monthEnd'))animateModalNums();
+  if(modalChanged&&modal&&(modal.type==='dayEnd'||modal.type==='monthEnd'))animateModalNums();
   if(DLV&&g.phase==='game'&&!_dlvRafId)dlvRafStart();
   sndBtnSync();musicSync();
 }
@@ -1821,7 +1840,7 @@ function pauseGame(){
 }
 function showLightPause(){
   const o=document.getElementById('pause-ov');
-  if(o){o.innerHTML=`<div class="pxf2 modal"><div class="m-title" style="color:var(--gold)">${ic('pause',28)} ${T('TẠM DỪNG','PAUSED')}</div><div class="lbl" style="text-align:center">${T('Thời gian đang dừng.','Time is paused.')}</div><button class="btn b-gr blk" onclick="resumeGame()">${T('TIẾP TỤC','RESUME')}</button><button class="btn b-dim blk" style="margin-top:8px" onclick="askHome()">${T('VỀ MÀN HÌNH BẮT ĐẦU','BACK TO START SCREEN')}</button></div>`;o.hidden=false}
+  if(o){o.innerHTML=`<div class="pxf2 modal modal-in" role="dialog" aria-modal="true"><div class="m-title" style="color:var(--gold)">${ic('pause',28)} ${T('TẠM DỪNG','PAUSED')}</div><div class="lbl" style="text-align:center">${T('Thời gian đang dừng.','Time is paused.')}</div><button class="btn b-gr blk" onclick="resumeGame()">${T('TIẾP TỤC','RESUME')}</button><button class="btn b-dim blk" style="margin-top:8px" onclick="askHome()">${T('VỀ MÀN HÌNH BẮT ĐẦU','BACK TO START SCREEN')}</button></div>`;o.hidden=false}
   pauseBtnSync();
 }
 function askHome(){
@@ -1856,12 +1875,15 @@ function pauseBtnSync(){
   const b=document.getElementById('pause-btn');if(!b)return;
   b.hidden=!canPause();
   b.innerHTML=ic('pause',24);
+  b.setAttribute('aria-label',T('Tạm dừng','Pause'));
 }
 document.addEventListener('keydown',e=>{
+  if((e.key==='p'||e.key==='P')&&e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;
   if(e.key==='p'||e.key==='P'||e.key==='Escape'){
     if(pausedLight||(modal&&modal.type==='pause'))resumeGame();
     else if(modal&&modal.type==='confirmHome')cancelHome();
     else if(modal&&modal.type==='settings'&&modal.from==='pause')closeSettings();
+    else if(e.key==='Escape'&&modal&&modal.type==='tut'){if(modal.from==='pause'){modal={type:'pause'};render()}else tutDone()}
     else if(e.key==='Escape'&&modal&&modal.type==='settings')closeSettings();
     else if(e.key==='Escape'&&modal&&['hub','refuel','confirmEnd','milestone','event'].includes(modal.type)){modal=null;render();}
     else if(e.key==='Escape'&&modal&&modal.type==='bj'&&BJ&&BJ.phase!=='play'&&BJ.phase!=='dealer'){bjLeave();}
@@ -2416,7 +2438,7 @@ function bjHTML(){
   if(BJ.phase==='bet'||BJ.phase==='done')bjFixBet();
   const hide=BJ.phase==='play',dv=bjVal(BJ.dealer||[]);
   const left=BJ_MAX-g.bjToday;
-  let h=`<div class="overlay"><div class="pxf2 modal bj">
+  let h=`<div class="overlay"><div class="pxf2 modal bj" role="dialog" aria-modal="true">
     <div class="m-title" style="color:var(--gold)">${ic('dice',28)} ${T('SÒNG BÀI','CARD TABLE')}</div>
     <div class="hub-sum"><span>${T('Tiền mặt','Cash')} <b>${ff(g.cash)}</b></span><span>${T('Còn','Left')} <b>${left}</b>/${BJ_MAX} ${T('ván','hands')}</span><span>${T('Tổng','Total')} <b style="color:${g.bjNet>=0?'var(--gr)':'var(--red)'}">${g.bjNet>=0?'+':''}${ff(g.bjNet)}</b></span></div>
     <div class="bj-table">`;
@@ -2612,20 +2634,20 @@ function rGame(){
       <div class="offers">${g.offers.map(offerCard).join('')}</div>
       ${blocked.length&&!isSick()?`<div class="job-why">${ic('warn',18)}<div>${[...new Set(blocked.map(offerWhy))].join('<br>')}</div></div>`:''}
       <div class="drive-row"><span class="lbl">${T('TỐC ĐỘ LÁI','RIDING SPEED')}</span>
-        ${DRIVE.map((d,i)=>`<button class="btn sm ${g.drive===i?'b-gold':'b-dim'}" onclick="setDrive(${i})" aria-pressed="${g.drive===i}">${d.n}</button>`).join('')}
-        <button class="btn sm b-pu" onclick="refreshOffers()">${T('ĐỔI ĐƠN −8s','REFRESH −8s')}</button></div>
+        ${DRIVE.map((d,i)=>`<button class="btn sm ${g.drive===i?'b-gold':'b-dim'}" onclick="setDrive(${i})" aria-pressed="${g.drive===i}" ${DLV?'disabled':''}>${d.n}</button>`).join('')}
+        <button class="btn sm b-pu" onclick="refreshOffers()" ${DLV?'disabled':''}>${T('ĐỔI ĐƠN −8s','REFRESH −8s')}</button></div>
       <div class="lbl drive-note">${[T('Chậm: ít rủi ro (-60%), xăng -15%, giao chậm +30%','Slow: less risk (-60%), fuel -15%, +30% slower'),T('Thường: tốc độ & tiêu hao tiêu chuẩn','Normal: standard speed & usage'),T('Nhanh: giao nhanh -25%, xăng +20%, rủi ro +80%','Fast: 25% faster, fuel +20%, +80% risk')][g.drive]}${isPeak()?' · '+T('Giờ cao điểm: kẹt xe x2','Peak hours: 2x traffic jams'):''}</div>
     </div>
     <div>
       <div class="sec-t">${T('HÀNH ĐỘNG','ACTIONS')}</div>
       <div class="util-grid">
-        <button class="btn b-dim util${fuelAlert?' btn-alert or':''}" onclick="doRefuel()">${fuelAlert?'<i class="alert-dot or" aria-hidden="true"></i>':''}${ic('fuel',26)}<span class="lb">${T('NẠP XĂNG','REFUEL')}</span><span class="sb" style="color:var(--or)">${Math.round(C.fuelCost/fuelMax()).toLocaleString(NUM_LOCALE)}đ/%</span></button>
-        <button class="btn b-dim util${staAlert?' btn-alert cy':''}" onclick="doSleep()">${staAlert?'<i class="alert-dot cy" aria-hidden="true"></i>':''}${ic('moon',26)}<span class="lb">${T('NGỦ NGHỈ','SLEEP')}</span><span class="sb" style="color:var(--cy)">${T(`+${C.sleepRate}/giây`,`+${C.sleepRate}/sec`)}</span></button>
+        <button class="btn b-dim util${fuelAlert?' btn-alert or':''}" onclick="doRefuel()" ${DLV?'disabled':''}>${fuelAlert?'<i class="alert-dot or" aria-hidden="true"></i>':''}${ic('fuel',26)}<span class="lb">${T('NẠP XĂNG','REFUEL')}</span><span class="sb" style="color:var(--or)">${Math.round(C.fuelCost/fuelMax()).toLocaleString(NUM_LOCALE)}đ/%</span></button>
+        <button class="btn b-dim util${staAlert?' btn-alert cy':''}" onclick="doSleep()" ${DLV?'disabled':''}>${staAlert?'<i class="alert-dot cy" aria-hidden="true"></i>':''}${ic('moon',26)}<span class="lb">${T('NGỦ NGHỈ','SLEEP')}</span><span class="sb" style="color:var(--cy)">${T(`+${C.sleepRate}/giây`,`+${C.sleepRate}/sec`)}</span></button>
         <button class="btn b-pu util${upgAlert?' btn-alert gold':''}" onclick="goUpgrade()">${upgAlert?'<i class="alert-dot gold" aria-hidden="true"></i>':''}${ic('gear',26)}<span class="lb">${T('NÂNG CẤP','UPGRADES')}</span><span class="sb">${T('xe & phụ tùng','bike & parts')}</span></button>
       </div>
       <div class="act-pair">
         <button class="btn b-dim life-btn${lifeAlert?' btn-alert red':''}" onclick="openHub()">${lifeAlert?'<i class="alert-dot red" aria-hidden="true"></i>':''}${ic('house',22)}<span>${T('ĐỜI SỐNG','LIFE')}${g.debt>0?` <small>(${T('NỢ ','DEBT ')+fm(g.debt)})</small>`:''}</span></button>
-        <button class="btn b-cy endday" onclick="askEndDay()">${ic('flag',22)}<span>${T(`KẾT THÚC NGÀY ${g.day}`,`END DAY ${g.day}`)}</span></button>
+        <button class="btn b-cy endday" onclick="askEndDay()" ${DLV?'disabled':''}>${ic('flag',22)}<span>${T(`KẾT THÚC NGÀY ${g.day}`,`END DAY ${g.day}`)}</span></button>
       </div>
     </div>
     <div class="save-sec">

@@ -155,20 +155,20 @@ function rGame(){
       <div class="offers">${g.offers.map(offerCard).join('')}</div>
       ${blocked.length&&!isSick()?`<div class="job-why">${ic('warn',18)}<div>${[...new Set(blocked.map(offerWhy))].join('<br>')}</div></div>`:''}
       <div class="drive-row"><span class="lbl">${T('TỐC ĐỘ LÁI','RIDING SPEED')}</span>
-        ${DRIVE.map((d,i)=>`<button class="btn sm ${g.drive===i?'b-gold':'b-dim'}" onclick="setDrive(${i})" aria-pressed="${g.drive===i}">${d.n}</button>`).join('')}
-        <button class="btn sm b-pu" onclick="refreshOffers()">${T('ĐỔI ĐƠN −8s','REFRESH −8s')}</button></div>
+        ${DRIVE.map((d,i)=>`<button class="btn sm ${g.drive===i?'b-gold':'b-dim'}" onclick="setDrive(${i})" aria-pressed="${g.drive===i}" ${DLV?'disabled':''}>${d.n}</button>`).join('')}
+        <button class="btn sm b-pu" onclick="refreshOffers()" ${DLV?'disabled':''}>${T('ĐỔI ĐƠN −8s','REFRESH −8s')}</button></div>
       <div class="lbl drive-note">${[T('Chậm: ít rủi ro (-60%), xăng -15%, giao chậm +30%','Slow: less risk (-60%), fuel -15%, +30% slower'),T('Thường: tốc độ & tiêu hao tiêu chuẩn','Normal: standard speed & usage'),T('Nhanh: giao nhanh -25%, xăng +20%, rủi ro +80%','Fast: 25% faster, fuel +20%, +80% risk')][g.drive]}${isPeak()?' · '+T('Giờ cao điểm: kẹt xe x2','Peak hours: 2x traffic jams'):''}</div>
     </div>
     <div>
       <div class="sec-t">${T('HÀNH ĐỘNG','ACTIONS')}</div>
       <div class="util-grid">
-        <button class="btn b-dim util${fuelAlert?' btn-alert or':''}" onclick="doRefuel()">${fuelAlert?'<i class="alert-dot or" aria-hidden="true"></i>':''}${ic('fuel',26)}<span class="lb">${T('NẠP XĂNG','REFUEL')}</span><span class="sb" style="color:var(--or)">${Math.round(C.fuelCost/fuelMax()).toLocaleString(NUM_LOCALE)}đ/%</span></button>
-        <button class="btn b-dim util${staAlert?' btn-alert cy':''}" onclick="doSleep()">${staAlert?'<i class="alert-dot cy" aria-hidden="true"></i>':''}${ic('moon',26)}<span class="lb">${T('NGỦ NGHỈ','SLEEP')}</span><span class="sb" style="color:var(--cy)">${T(`+${C.sleepRate}/giây`,`+${C.sleepRate}/sec`)}</span></button>
+        <button class="btn b-dim util${fuelAlert?' btn-alert or':''}" onclick="doRefuel()" ${DLV?'disabled':''}>${fuelAlert?'<i class="alert-dot or" aria-hidden="true"></i>':''}${ic('fuel',26)}<span class="lb">${T('NẠP XĂNG','REFUEL')}</span><span class="sb" style="color:var(--or)">${Math.round(C.fuelCost/fuelMax()).toLocaleString(NUM_LOCALE)}đ/%</span></button>
+        <button class="btn b-dim util${staAlert?' btn-alert cy':''}" onclick="doSleep()" ${DLV?'disabled':''}>${staAlert?'<i class="alert-dot cy" aria-hidden="true"></i>':''}${ic('moon',26)}<span class="lb">${T('NGỦ NGHỈ','SLEEP')}</span><span class="sb" style="color:var(--cy)">${T(`+${C.sleepRate}/giây`,`+${C.sleepRate}/sec`)}</span></button>
         <button class="btn b-pu util${upgAlert?' btn-alert gold':''}" onclick="goUpgrade()">${upgAlert?'<i class="alert-dot gold" aria-hidden="true"></i>':''}${ic('gear',26)}<span class="lb">${T('NÂNG CẤP','UPGRADES')}</span><span class="sb">${T('xe & phụ tùng','bike & parts')}</span></button>
       </div>
       <div class="act-pair">
         <button class="btn b-dim life-btn${lifeAlert?' btn-alert red':''}" onclick="openHub()">${lifeAlert?'<i class="alert-dot red" aria-hidden="true"></i>':''}${ic('house',22)}<span>${T('ĐỜI SỐNG','LIFE')}${g.debt>0?` <small>(${T('NỢ ','DEBT ')+fm(g.debt)})</small>`:''}</span></button>
-        <button class="btn b-cy endday" onclick="askEndDay()">${ic('flag',22)}<span>${T(`KẾT THÚC NGÀY ${g.day}`,`END DAY ${g.day}`)}</span></button>
+        <button class="btn b-cy endday" onclick="askEndDay()" ${DLV?'disabled':''}>${ic('flag',22)}<span>${T(`KẾT THÚC NGÀY ${g.day}`,`END DAY ${g.day}`)}</span></button>
       </div>
     </div>
     <div class="save-sec">

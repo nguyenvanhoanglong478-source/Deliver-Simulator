@@ -59,6 +59,6 @@ function addReview(ok,job){
 
 // ---- profile screen actions ----
 function goProfile(){if(g.phase==='game'){g.phase='profile';render()}}
-function setName(v){g.profile.name=String(v).slice(0,16);save()}
+function setName(v){g.profile.name=String(v).slice(0,16);const e=document.querySelector('.prof-name');if(e)e.textContent=pname();save()}
 function setHelmet(i){g.profile.helmet=HELMETS[i]||HELMETS[0];save();render()}
 function toggleReviews(){g.profile.reviewsOn=!g.profile.reviewsOn;save();render()}

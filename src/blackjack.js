@@ -127,7 +127,7 @@ function bjHTML(){
   if(BJ.phase==='bet'||BJ.phase==='done')bjFixBet();
   const hide=BJ.phase==='play',dv=bjVal(BJ.dealer||[]);
   const left=BJ_MAX-g.bjToday;
-  let h=`<div class="overlay"><div class="pxf2 modal bj">
+  let h=`<div class="overlay"><div class="pxf2 modal bj" role="dialog" aria-modal="true">
     <div class="m-title" style="color:var(--gold)">${ic('dice',28)} ${T('SÒNG BÀI','CARD TABLE')}</div>
     <div class="hub-sum"><span>${T('Tiền mặt','Cash')} <b>${ff(g.cash)}</b></span><span>${T('Còn','Left')} <b>${left}</b>/${BJ_MAX} ${T('ván','hands')}</span><span>${T('Tổng','Total')} <b style="color:${g.bjNet>=0?'var(--gr)':'var(--red)'}">${g.bjNet>=0?'+':''}${ff(g.bjNet)}</b></span></div>
     <div class="bj-table">`;

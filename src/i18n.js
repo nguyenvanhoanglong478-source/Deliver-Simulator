@@ -11,7 +11,7 @@ function setLang(l){
   if(l===LANG)return;
   if(typeof DLV!=='undefined'&&DLV){toast(T('ĐỢI GIAO XONG ĐƠN RỒI ĐỔI NGÔN NGỮ','FINISH THE CURRENT ORDER FIRST'),'warn');return}
   try{
-    if(g&&g.phase==='game'){persistNow();sessionStorage.setItem('btd_resume','1')}
+    if(g&&['game','upgrade','profile'].includes(g.phase)){persistNow();sessionStorage.setItem('btd_resume','1')}
     localStorage.setItem('btd_lang',l);
   }catch(e){}
   location.reload();
