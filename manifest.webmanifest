@@ -1,10 +1,10 @@
 {
- "name": "M\u1ed9t ng\u00e0y l\u00e0m shipper",
- "short_name": "Shipper",
+ "name": "Shipper Ph\u1ed1 2D",
+ "short_name": "Shipper 2D",
  "start_url": "./",
  "display": "standalone",
- "background_color": "#0a0814",
- "theme_color": "#0a0814",
+ "background_color": "#0f161e",
+ "theme_color": "#0f161e",
  "lang": "vi",
  "icons": [
   {

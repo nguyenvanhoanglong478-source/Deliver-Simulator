@@ -1,57 +1,33 @@
-# Một ngày làm shipper / Shipper Simulator
+# Shipper Phố 2D — Deliver Simulator
 
-A retro 8-bit motorbike delivery-driver simulation that runs entirely in the browser. No install, no framework: plain HTML, CSS and JavaScript built into a single file.
+Game mô phỏng tài xế giao hàng **bản đồ thành phố 2D thời gian thực** trên trình duyệt (chơi mượt cả Mobile & PC, hỗ trợ offline PWA, song ngữ Việt / Anh).
 
-**Goal:** save 100 million VND within 24 in-game months while still paying your monthly living costs.
+## Lối chơi chính
 
-## Life simulation
-The run is a story of a rider who moved from the countryside to the city. A hidden difficulty is rolled at the start and shown on the end screen. Health, family worry, debt and two habits (drinking, gambling) are tracked; daily choice events (`src/life.js`) and four story events (months 3, 9, 15, 21) shape the run. Family remittance, gold/stock investments and loans (friend, hot loan 15%/month, app loan 25%/month) live in the LIFE panel. Winning needs 100M VND in savings and no debt; the ending text depends on health, family and habits.
+- **Điều khiển kép trên bản đồ 2D:**
+  - **Chạm / Click** vào quán ăn, nhà khách, giao lộ, cây xăng hoặc quán trà đá để tự vẽ đường dẫn và chạy tới.
+  - **Lái trực tiếp:** Phím `WASD` / mũi tên `← ↑ ↓ →` trên PC hoặc **vuốt theo hướng muốn rẽ** trên điện thoại để luồn qua các **Hẻm tắt** không bao giờ kẹt xe.
+  - **Lách / Tăng tốc (`Space` hoặc nút Lách):** Vượt nhanh qua các đoạn đường tắc cam/đỏ.
+- **Gom nhiều đơn & Chuỗi Combo:**
+  - Nhận cùng lúc 2–5 đơn (phím `1`–`4` hoặc nút **Nhận**). Chạy qua quán tự lấy hàng (`L1`, `L2`...), chạy tới nhà khách tự giao (`G1`, `G2`...).
+  - Giao đồ ăn còn nóng / trà sữa tươi thưởng **+20%**, giao liên tiếp trong 17 giây tích **Combo +15% / +30% / +50%**, chạy trời mưa hưởng **phụ phí +30%**.
+- **Thành phố sống động:** Chu kỳ Sáng → Cao điểm trưa → Chiều tan tầm → Tối bật đèn pha, đèn giao thông xanh/đỏ (có chốt CSGT), xe cộ di chuyển, mưa rào, **Cây xăng (`GAS`)** và **Quán trà đá (`TEA`)** ngay trên bản đồ.
+- **4 Quận mở khóa & Gara nâng cấp:**
+  - **4 bản đồ quận** từ Phố Xóm Trọ (11×9) tới Siêu Đô Thị & Chợ Đêm (17×12 với 3 cây cầu qua kênh).
+  - **3 đời xe** (Xe Số Cũ, Xe Tay Ga, Xe Máy Điện) đổi kiểu dáng trực tiếp trên bản đồ, **6 hạng mục nâng cấp** (Thùng hàng, Túi giữ nhiệt, Radar Kẹt xe & CSGT, Lốp bám đường, Bình xăng/Pin, Động cơ) và **7 màu mũ bảo hiểm** đồng bộ lên tài xế.
 
-## How to play
+## Build & Kiểm thử
 
-Open `index.html` in a browser. Progress is saved in `localStorage`.
+```bash
+python build.py
+python tests/test_map_routing.py
+python tests/test_city_gameplay.py
+python tests/test_controls_pause_save.py
+python tests/test_ui_lang_offline.py
+```
 
-- **Orders:** each turn offers 3 orders (food or goods, near / medium / far, optionally rush). Far orders pay more but cost stamina, fuel and time. Re-rolling the offers costs 8 seconds.
-- **Delivery:** tap an order and its card shows a mini-bike riding along a progress track toward the finish flag with a countdown (about 6 s near, 10 s medium, 15 s far; slow riding / eco engine take longer, fast riding / turbo / rush orders are quicker). You can spend 2 stamina mid-trip (`WEAVE -1.5s`) to shave off 1.5 s. One order at a time. Combo orders (ĐƠN GHÉP) pay 1.75x but take 1.6x longer and cost 1.5x stamina and fuel.
-- **Driving speed:** slow (fewer accidents, extra time), normal, or fast (quicker, but riskier and more likely to be fined). Older bikes break down more often.
-- **Day cycle:** a game day runs from 06:00 to 22:00 (300 real seconds). Peak hours (11-13h and 17-19h) pay more but traffic jams are twice as likely.
-- **Upgrades with trade-offs:** the two delivery bags and the two engines are mutually exclusive; GPS and insurance carry monthly fees.
-- **Milestones:** saving 25 / 50 / 75 million pays a bonus and unlocks new upgrades.
-- **Month end:** a bonus based on completed orders and star rating. The end screen shows where your money went.
-- **Resources:** manage stamina, fuel and bike durability. Refuel with quick presets (`+25%`, `+50%`, `FULL`) or the slider; the price is 2,200 VND per 1%.
-- **Savings:** deposited money earns 0.06% interest per day.
-- **Tutorial:** a short 5-card guide appears on the first start and from the pause menu. Switching to another browser tab pauses the game automatically.
-- **Pause:** use the ⏸ button (bottom left) or press `P` / `Esc`, on the main screen, during delivery / refuel / sleep animations. Everything freezes and resumes without losing time.
-- **Driver profile:** click the avatar to edit your name, hobbies and hat colour, and to see your star rating and customer reviews. Cancelled orders produce no review.
-- **Reviews:** when the game runs inside Claude (as an artifact), each review can be written by Claude based on your hobbies. Everywhere else, 56 built-in reviews are used.
-- **Music:** the start screen loops one track; in game, 4 tracks play in a playlist that advances and wraps around automatically. Browsers need a first tap before audio can play. The speaker button (bottom right) opens sound settings: music on/off, previous/next track and volume (remembered between sessions).
+## Nguồn tài nguyên mã nguồn mở
 
-## Project structure
-
-- `index.html`: the packaged game (about 232 KB). Music and fonts are loaded from `src/`, so GitHub Pages serves a light page.
-- `sw.js`, `manifest.webmanifest`: service worker and web-app manifest, generated by `build.py`. After the first visit the game works offline and can be installed to the home screen (http/https only; not on `file://`).
-- `src/`: source files.
-  - `loop.js`: the game clock. One loop drives every timer (day clock, deliveries, animations, delays); pausing freezes it.
-  - `icons.js`, `style.css`, `fonts.css`, `fonts/`: full-color open-source icons (Microsoft Fluent Emoji Flat), DiceBear Pixel Art portrait, scene sprites & dynamic helmet overlay, GPU-smooth styles, bundled Nunito font.
-  - `logic.js`, `state.js`, `render.js`, `profile.js`, `audio.js`, `life.js`, `blackjack.js` (blackjack table in the life hub: standard rules, 5 hands a day) (hidden difficulty, health/family/debt, choice events): game rules and deliverys, state shape + validation (`stateProblems`, `repairState`), screens, driver profile and reviews, music.
-  - `bike.png`, `rider.png`, `music.mp3`, `track1-4.mp3`, `icon-192.png`, `icon-512.png`.
-- `build.py`: `python3 build.py` builds `index.html`, `sw.js` and the manifest. `python3 build.py --artifact FILE.html` also writes a fully self-contained page (music, fonts and bike embedded) for Claude artifacts.
-- `tests/`: browser tests using Playwright (`pip install playwright && playwright install chromium`). Run each file separately:
-  `python3 tests/test_gameplay.py`, `test_save_load.py`, `test_features.py`, `test_audio.py`, `test_pause.py`, `test_ux.py`, `test_loop.py`, `test_state.py`, `test_offline.py`, `test_blackjack.py`, `test_life.py`, `test_startfit.py`, `test_daystats.py`, `test_lang.py`, `test_fuzz.py`.
-- `CHANGELOG.md`: history of changes and current settings.
-
-Winning triggers a canvas particle effect. The management screens stay plain HTML/CSS.
-
-Fonts are bundled (no network needed). Game state is checked before every save, so a broken value is repaired instead of written. TypeScript was considered; the state shape is documented with JSDoc in `src/state.js` instead, and moving to TypeScript is an option if the code keeps growing.
-
-## Music and font credits
-
-Tracks were supplied by the project owner and compressed to 64-80 kbps so they can be embedded in `index.html`. Start screen: "8-Bit Retro Game Music" (MoodMode). In game: "Waiting Time" (Lesiakower), "8-Bit Retro" (Mondamusic), "Game 8-Bit On" (MoodMode), "I Love My 8-Bit Game Console" (DJARTMUSIC).
-
-Font: Nunito (The Nunito Project Authors), SIL Open Font License; licence in `src/fonts/`.
-
-## Pixel art & icon credits
-
-- **Motorbike & Rider Sprites (`src/bike.png`, `src/rider.png`)**: Derived from *Motocross Trial Motorcycle Dirtbike* and *Simple 2D Human Paperdoll Ragdoll Rider Character* on OpenGameArt (CC0 1.0 Public Domain), mirrored and styled for the delivery bike rig with dynamic helmet-color SVG overlay.
-- **Driver Avatar (`src/icons.js`)**: Derived from *DiceBear Pixel Art* (`dicebear/dicebear` `@dicebear/pixel-art`, CC0 1.0 Public Domain).
-- **Full-Color UI Icons, Blackjack Suits & PWA App Icons (`src/icons.js`, `src/blackjack.js`, `src/icon-192.png`, `src/icon-512.png`)**: *Microsoft Fluent Emoji Flat* (`microsoft/fluentui-emoji`, MIT License) — 44 vibrant multi-color UI icons, 4 playing-card suits, and the full-color delivery scooter app icon.
+- **Bộ icon đa sắc:** Microsoft Fluent Emoji Flat (`MIT License`).
+- **Chân dung tài xế:** DiceBear Pixel Art (`CC0 1.0`).
+- **Font chữ:** Nunito (`SIL Open Font License 1.1`, đóng gói cục bộ trong `src/fonts/`).
