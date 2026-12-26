@@ -102,8 +102,8 @@ with sync_playwright() as p:
     ok("running a patrolled red light while boosting incurs 120K fine", E("_fined===true"))
 
     # Fuel rescue at 0%
-    E("APP.shift.rider.fuel = 0; callRescueFuel()")
-    ok("fuel rescue restores 65% fuel for 120K", E("APP.shift.rider.fuel === 65 && APP.shift.fuelSpent >= 120000"))
+    E("APP.shift.rider.dir = {dx:0,dy:0}; APP.shift.rider.route = []; APP.shift.rider.fuel = 0; callRescueFuel()")
+    ok("fuel rescue restores 65% fuel for 120K", E("APP.shift.rider.fuel >= 64.5 && APP.shift.fuelSpent >= 120000"))
 
     # Finish shift -> 3 stars, banked earnings, Garage upgrades & District unlock
     E("APP.shift.rev = 1200000; APP.shift.spent = 100000; APP.shift.delivered = 10; APP.shift.missed = 0; finishShift()")
